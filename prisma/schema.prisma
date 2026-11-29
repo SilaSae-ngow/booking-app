@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AuthProvider {
+  CREDENTIALS
+  GOOGLE
+}
+
+enum PropertyType {
+  HOME
+  ROOM
+  VILLA
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String?
+  username     String
+  imageUrl     String?
+  role         UserRole     @default(USER)
+  authProvider AuthProvider @default(CREDENTIALS)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  properties   Property[]
+  bookings     Booking[]
+}
+
+model Property {
+  id              String           @id @default(uuid())
+  name            String
+  description     String?
+  type            PropertyType
+  guests          Int
+  bedrooms        Int
+  beds            Int
+  baths           Int
+  address         String
+  latitude        Float
+  longitude       Float
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  weekdayPrice    Int
+  holidayPrice    Int
+  checkInTime     DateTime         @db.Time()
+  checkOutTime    DateTime         @db.Time()
+  holidayWeekDays Int[]
+  province        String
+  neighborhood    String
+  ownerId         String
+  owner           User             @relation(fields: [ownerId], references: [id])
+  bookings        Booking[]
+  specialHolidays SpecialHoliday[]
+}
+
+model Booking {
+  id           String        @id @default(uuid())
+  guests       Int
+  firstName    String
+  lastName     String
+  phoneNumber  String?
+  status       BookingStatus
+  checkIn      DateTime      @db.Date
+  checkOut     DateTime      @db.Date
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  cancelledAt  DateTime?
+  totalPenalty Int?
+  totalAmount  Int
+  guestId      String
+  guest        User          @relation(fields: [guestId], references: [id])
+  propertyId   String
+  property     Property      @relation(fields: [propertyId], references: [id])
+
+  @@index([propertyId, checkIn, checkOut])
+}
+
+model SpecialHoliday {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id])
+  date       DateTime @db.Date
+
+  @@unique([propertyId, date])
+}

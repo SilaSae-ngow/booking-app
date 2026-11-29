@@ -1,0 +1,45 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import type { Property } from "@/lib/properties";
+
+async function getProperty(id: string): Promise<Property | null> {
+  const base = process.env.NEXTAUTH_URL;
+  if (!base) throw new Error("ไม่ได้ตั้งค่า NEXTAUTH_URL ใน .env");
+
+  const res = await fetch(`${base}/api/properties/${id}`, {
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`โหลดที่พักไม่สำเร็จ (${res.status})`);
+  return res.json();
+}
+
+async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
+  const { id } = await params;
+  const property = await getProperty(id);
+
+  if (!property) notFound();
+
+  return (
+    <main className="grid gap-2 p-6">
+      <h1 className="text-2xl font-semibold">{property.name}</h1>
+      <p>{property.address}</p>
+      <p>
+        ผู้เข้าพัก {property.guests} คน · {property.bedrooms} ห้องนอน ·{" "}
+        {property.beds} เตียง · {property.baths} ห้องน้ำ
+      </p>
+      <p>ราคาวันธรรมดา {property.weekdayPrice} บาท</p>
+      <p>ราคาวันหยุด {property.holidayPrice} บาท</p>
+    </main>
+  );
+}
+
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<p className="p-6">กำลังโหลด...</p>}>
+      <PropertyDetail params={params} />
+    </Suspense>
+  );
+}

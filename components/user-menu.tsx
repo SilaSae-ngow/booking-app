@@ -1,0 +1,20 @@
+"use client";
+
+import { useSession, signOut } from "next-auth/react";
+
+export default function UserMenu() {
+  const { data: session } = useSession();
+  if (!session) return null;
+
+  return (
+    <div className="flex items-center gap-3 p-4">
+      <span>สวัสดี {session.user?.name}</span>
+      <button
+        onClick={() => signOut({ callbackUrl: "/login" })}
+        className="rounded bg-black px-3 py-1 text-white"
+      >
+        ออกจากระบบ
+      </button>
+    </div>
+  );
+}
