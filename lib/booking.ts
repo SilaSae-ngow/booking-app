@@ -51,7 +51,7 @@ export async function cancelBooking(bookingId: string, userId: string) {
   });
 
   if (result.count === 0) throw new NotFoundError();
- 
+
   return result;
 }
 

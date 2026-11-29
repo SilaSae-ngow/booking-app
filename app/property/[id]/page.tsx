@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { Property } from "@/lib/properties";
 
+import BookingForm from "@/components/booking-form";
+
 async function getProperty(id: string): Promise<Property | null> {
   const base = process.env.NEXTAUTH_URL;
   if (!base) throw new Error("ไม่ได้ตั้งค่า NEXTAUTH_URL ใน .env");
@@ -32,6 +34,7 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
       </p>
       <p>ราคาวันธรรมดา {property.weekdayPrice} บาท</p>
       <p>ราคาวันหยุด {property.holidayPrice} บาท</p>
+      <BookingForm propertyId={property.id} />
     </main>
   );
 }

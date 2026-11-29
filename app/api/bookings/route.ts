@@ -4,15 +4,22 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 export async function POST(request: Request) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "ต้องล็อกอินก่อน" }, { status: 401 });
+  }
+
+  const body = await request.json();
+
+  if (!body.firstName?.trim() || !body.lastName?.trim()) {
+    return NextResponse.json(
+      { error: "กรุณากรอกชื่อและนามสกุล" },
+      { status: 400 },
+    );
+  }
+
   try {
-    const session = await getServerSession(authOptions)
-
-    if(!session?.user?.id) {
-      return NextResponse.json({ error: "ต้องล็อกอินก่อน"}, {status: 401})
-    }
-
-    const body = await request.json();
-
     const booking = await createBooking({
       propertyId: body.propertyId,
       guestId: session.user.id,
