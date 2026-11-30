@@ -26,6 +26,7 @@
 - lib/property-status.ts: statusAfterEdit, reviewedContentChanged, canViewProperty (ฟังก์ชันล้วน มีเทส) / lib/property-status-label.ts: ข้อความสถานะภาษาไทย
 - lib/images.ts: ค่าคงที่รูป + isAllowedImageUrl + moveItem (จัดลำดับรูปในฟอร์มด้วยปุ่ม ←/→ รูปแรกคือรูปปก) (ปลอดภัยใช้ฝั่ง client) / lib/cloudinary-sign.ts: signUploadParams (ใช้ node:crypto ห้าม import จาก Client Component)
 - lib/own-property.ts: assertNotOwnProperty (เจ้าของจองที่พักตัวเองไม่ได้ ตรวจที่ createBooking และซ่อนฟอร์ม)
+- lib/cloudinary-admin.ts: destroyImages (ลบรูปบน Cloudinary best-effort หลัง updateProperty บันทึกสำเร็จ เฉพาะรูปที่ไม่มีแถวไหนอ้างอิง; soft delete ไม่ลบรูป; รูปที่อัปโหลดแล้วไม่ได้บันทึกยังค้างบน Cloudinary) ห้าม import จาก Client Component
 - lib/admin.ts: isAdmin (เช็ก role จากฐานข้อมูลทุกครั้ง ไม่เชื่อ token)
 - lib/rate-limit.ts: createRateLimiter (fixed window ใน memory), getClientIp / lib/limiters.ts: ตัวนับของ register (5/ชม./IP) และ login (10/15 นาที/IP+อีเมล)
 - lib/auth.ts: authOptions (Credentials + callbacks jwt/session เก็บ token.userId; session.user.role อ่านจาก DB ทุกครั้ง ใช้แสดงเมนูเท่านั้น ห้ามใช้เป็นสิทธิ์จริง, login ถูกจำกัดอัตรา)
@@ -78,7 +79,7 @@
 ## สถานะปัจจุบัน
 - เสร็จแล้ว: login, logout, สมัครสมาชิก, รายการที่พัก, รายละเอียดที่พัก, จอง (พร้อม error ที่แสดงบนหน้า), ตรวจ guests <= ที่พักรับได้ (server + ฟอร์ม), การจองของฉัน, ปุ่มยกเลิกพร้อมแสดงค่าปรับก่อนยกเลิก, ฟอร์มเพิ่มที่พัก (ผู้ใช้ที่ล็อกอินทุกคนเพิ่มได้ ไม่มี role OWNER), rate limit ของ register/login
 - เสร็จแล้ว (ผ่าน test/tsc/build และผู้ใช้ทดสอบ end-to-end ในเบราว์เซอร์แล้ว): แก้ไข/ลบที่พัก, วันหยุดพิเศษในฟอร์ม, รูปที่พัก (Cloudinary), ระบบอนุมัติที่พัก (ที่พักใหม่ = PENDING จนแอดมินอนุมัติ; APPROVED แก้ชื่อ/รายละเอียด/ที่อยู่/รูป แล้วกลับเป็น PENDING; REJECTED แก้แล้วส่งตรวจใหม่ได้; ที่พักก่อนมีระบบนี้ถูกตั้งเป็น APPROVED)
-- ยังไม่มี: ลบรูปบน Cloudinary เมื่อเอารูปออก/ลบที่พัก, บังคับขนาดรูป 5MB ฝั่งเซิร์ฟเวอร์/Cloudinary, หน้ากู้คืนที่พักที่ลบ (soft delete แล้วแก้ได้ที่ฐานข้อมูลเท่านั้น), เทสอัตโนมัติของ route/ฟังก์ชันที่ใช้ DB
+- ยังไม่มี: บังคับขนาดรูป 5MB ฝั่งเซิร์ฟเวอร์/Cloudinary, หน้ากู้คืนที่พักที่ลบ (soft delete แล้วแก้ได้ที่ฐานข้อมูลเท่านั้น), เทสอัตโนมัติของ route/ฟังก์ชันที่ใช้ DB
 - ข้อจำกัดที่รู้: ที่พักที่ถูกปฏิเสธ/กลับเป็น PENDING หลังมีคนจองแล้ว การจองเดิมยังอยู่ ไม่มีการแจ้งหรือยกเลิกอัตโนมัติ
 - ข้อจำกัดที่รู้: rate limit เก็บใน memory (รีเซ็ตเมื่อ restart, ใช้ไม่ได้หลาย instance, ต้องตั้ง proxy ให้เขียน x-forwarded-for ตอน deploy); ตอนรันบน localhost ไม่มี header นี้ ทุกคำขอใช้ IP "unknown" เดียวกัน ถ้าโดน 429 ตอน dev ให้ restart npm run dev
 - vitest.config.ts ตั้ง pool: "vmThreads" เพราะ pool เริ่มต้นล้มบน Windows + Node 22 + Vitest 5.1 (Cannot read properties of undefined (reading 'config'))

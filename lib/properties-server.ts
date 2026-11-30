@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { destroyImages } from "./cloudinary-admin";
 import { isAllowedImageUrl } from "./images";
 import { validatePropertyInput } from "./property-input";
 import { validateRejectionReason } from "./rejection-reason";
@@ -49,8 +50,9 @@ export async function updateProperty(
   const { specialHolidays, images, ...data } = validatePropertyInput(input);
   assertImages(images);
 
-  // แทนที่วันหยุดพิเศษทั้งชุดใน transaction เดียวกับการแก้ที่พัก
-  return prisma.$transaction(async (tx) => {
+  // แทนที่วันหยุดพิเศษ/รูปทั้งชุดใน transaction เดียวกับการแก้ที่พัก
+  // transaction คืนรายการ URL รูปที่ถูกเอาออก (null = ไม่พบที่พัก)
+  const removed = await prisma.$transaction(async (tx) => {
     const current = await tx.property.findFirst({
       where: { id, ownerId, deletedAt: null },
       select: {
@@ -63,7 +65,7 @@ export async function updateProperty(
         images: { select: { url: true }, orderBy: { order: "asc" } },
       },
     });
-    if (!current) return false;
+    if (!current) return null;
 
     // status ไม่รับจาก client: คำนวณจากสถานะเดิมและเนื้อหาที่เปลี่ยน
     const status = statusAfterEdit(
@@ -85,7 +87,7 @@ export async function updateProperty(
         checkOutTime: new Date(`1970-01-01T${data.checkOutTime}:00Z`),
       },
     });
-    if (result.count === 0) return false;
+    if (result.count === 0) return null;
 
     await tx.specialHoliday.deleteMany({ where: { propertyId: id } });
     await tx.specialHoliday.createMany({
@@ -95,8 +97,24 @@ export async function updateProperty(
     await tx.propertyImage.createMany({
       data: imageRows(images).map((i) => ({ ...i, propertyId: id })),
     });
-    return true;
+    return current.images.map((i) => i.url).filter((u) => !images.includes(u));
   });
+  if (!removed) return false;
+
+  // บันทึกสำเร็จแล้วค่อยลบไฟล์ (best-effort ไม่ทำให้การบันทึกล้ม)
+  await deleteUnreferencedImages(removed);
+  return true;
+}
+
+// ลบรูปบน Cloudinary เฉพาะที่ไม่มีแถวไหนในฐานข้อมูลอ้างถึงอีกแล้ว
+async function deleteUnreferencedImages(urls: string[]) {
+  if (urls.length === 0) return;
+  const stillUsed = await prisma.propertyImage.findMany({
+    where: { url: { in: urls } },
+    select: { url: true },
+  });
+  const used = new Set(stillUsed.map((i) => i.url));
+  await destroyImages(urls.filter((u) => !used.has(u)));
 }
 
 // soft delete: ตั้ง deletedAt เก็บประวัติการจอง/รูป/วันหยุดไว้ ลบได้เฉพาะเจ้าของ

@@ -26,3 +26,17 @@ export function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
   [next[index], next[target]] = [next[target], next[index]];
   return next;
 }
+
+// แกะ public_id จาก URL ของ Cloudinary เช่น .../upload/v123/properties/abc.jpg -> properties/abc
+// คืน null ถ้าไม่พบโฟลเดอร์ที่กำหนด
+export function publicIdFromUrl(url: string): string | null {
+  const marker = "/image/upload/";
+  const at = url.indexOf(marker);
+  if (at === -1) return null;
+  const segments = url.slice(at + marker.length).split("/");
+  const start = segments.indexOf(IMAGE_FOLDER);
+  if (start === -1) return null;
+  const path = segments.slice(start).join("/");
+  const dot = path.lastIndexOf(".");
+  return dot > path.lastIndexOf("/") ? path.slice(0, dot) : path;
+}

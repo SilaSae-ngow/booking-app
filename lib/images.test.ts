@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isAllowedImageUrl, moveItem } from "./images";
+import { isAllowedImageUrl, moveItem, publicIdFromUrl } from "./images";
 import { signUploadParams } from "./cloudinary-sign";
 
 const ok = "https://res.cloudinary.com/demo/image/upload/v123/properties/abc.jpg";
@@ -43,5 +43,25 @@ describe("moveItem", () => {
     expect(moveItem(items, 0, -1)).toBe(items);
     expect(moveItem(items, 1, 1)).toBe(items);
     expect(moveItem(items, 5, -1)).toBe(items);
+  });
+});
+
+describe("publicIdFromUrl", () => {
+  it("แกะ public_id โดยตัด version และนามสกุล", () => {
+    expect(publicIdFromUrl(ok)).toBe("properties/abc");
+  });
+
+  it("รองรับ URL ที่ไม่มี version และมี transformation นำหน้า", () => {
+    expect(
+      publicIdFromUrl("https://res.cloudinary.com/demo/image/upload/properties/x.png"),
+    ).toBe("properties/x");
+    expect(
+      publicIdFromUrl("https://res.cloudinary.com/demo/image/upload/w_200/v1/properties/y.webp"),
+    ).toBe("properties/y");
+  });
+
+  it("ไม่พบโฟลเดอร์หรือไม่ใช่ URL ของรูป คืน null", () => {
+    expect(publicIdFromUrl("https://res.cloudinary.com/demo/image/upload/v1/other/a.jpg")).toBeNull();
+    expect(publicIdFromUrl("https://example.com/a.jpg")).toBeNull();
   });
 });
