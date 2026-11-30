@@ -50,6 +50,25 @@ export async function listBookingsByGuest(userId: string) {
   });
 }
 
+export async function previewCancelPenalty(bookingId: string, userId: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId, guestId: userId },
+  });
+  if (!booking || booking.status !== "CONFIRMED") throw new NotFoundError();
+
+  const penalty = calculatePenalty({
+    checkIn: booking.checkIn,
+    cancelledAt: new Date(),
+    totalAmount: booking.totalAmount,
+  });
+
+  return {
+    totalAmount: booking.totalAmount,
+    penalty,
+    refund: booking.totalAmount - penalty,
+  };
+}
+
 export async function cancelBooking(bookingId: string, userId: string) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId, guestId: userId },

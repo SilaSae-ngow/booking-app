@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import CancelBookingButton from "@/components/cancel-booking-button";
 
 type MyBooking = {
   id: string;
@@ -71,7 +72,10 @@ async function MyBookings() {
           <p>ผู้เข้าพัก {b.guests} คน</p>
           <p>ยอดรวม {b.totalAmount} บาท</p>
           {b.status === "CONFIRMED" ? (
-            <p className="text-green-600">ยืนยันแล้ว</p>
+            <>
+              <p className="text-green-600">ยืนยันแล้ว</p>
+              <CancelBookingButton bookingId={b.id} />
+            </>
           ) : (
             <p className="text-red-600">
               ยกเลิกแล้ว · ค่าปรับ {b.totalPenalty ?? 0} บาท
