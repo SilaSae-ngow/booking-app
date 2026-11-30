@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import type { Property } from "@/lib/properties";
 
 import BookingForm from "@/components/booking-form";
+import OwnerActions from "@/components/owner-actions";
 
 async function getProperty(id: string): Promise<Property | null> {
   const base = process.env.NEXTAUTH_URL;
@@ -34,6 +35,7 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
       </p>
       <p>ราคาวันธรรมดา {property.weekdayPrice} บาท</p>
       <p>ราคาวันหยุด {property.holidayPrice} บาท</p>
+      <OwnerActions propertyId={property.id} ownerId={property.ownerId} />
       <BookingForm propertyId={property.id} maxGuests={property.guests} />
     </main>
   );

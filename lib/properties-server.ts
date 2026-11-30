@@ -16,3 +16,54 @@ export async function createProperty(ownerId: string, input: unknown) {
     select: { id: true },
   });
 }
+
+export class PropertyConflictError extends Error {}
+
+// แก้ไขได้เฉพาะเจ้าของ: ownerId อยู่ในเงื่อนไขของคำสั่งเดียว คืน false ถ้าไม่พบ/ไม่ใช่เจ้าของ
+export async function updateProperty(
+  id: string,
+  ownerId: string,
+  input: unknown,
+): Promise<boolean> {
+  const data = validatePropertyInput(input);
+
+  const result = await prisma.property.updateMany({
+    where: { id, ownerId },
+    data: {
+      ...data,
+      checkInTime: new Date(`1970-01-01T${data.checkInTime}:00Z`),
+      checkOutTime: new Date(`1970-01-01T${data.checkOutTime}:00Z`),
+    },
+  });
+  return result.count > 0;
+}
+
+// ลบได้เฉพาะเจ้าของ และต้องไม่มีการจองที่ยังไม่สิ้นสุด (checkOut หลังวันนี้)
+export async function deleteProperty(
+  id: string,
+  ownerId: string,
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const property = await tx.property.findFirst({
+      where: { id, ownerId },
+      select: { id: true },
+    });
+    if (!property) return false;
+
+    const active = await tx.booking.count({
+      where: {
+        propertyId: id,
+        status: "CONFIRMED",
+        checkOut: { gt: new Date() },
+      },
+    });
+    if (active > 0) {
+      throw new PropertyConflictError("ลบไม่ได้ เพราะยังมีการจองที่ยังไม่สิ้นสุด");
+    }
+
+    await tx.booking.deleteMany({ where: { propertyId: id } });
+    await tx.specialHoliday.deleteMany({ where: { propertyId: id } });
+    const result = await tx.property.deleteMany({ where: { id, ownerId } });
+    return result.count > 0;
+  });
+}

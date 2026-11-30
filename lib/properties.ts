@@ -1,5 +1,6 @@
 export type Property = {
   id: string;
+  ownerId: string;
   name: string;
   type: "HOME" | "ROOM" | "VILLA";
   guests: number;

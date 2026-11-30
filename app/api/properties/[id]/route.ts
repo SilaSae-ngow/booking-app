@@ -1,15 +1,66 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import {
+  deleteProperty,
+  PropertyConflictError,
+  updateProperty,
+} from "@/lib/properties-server";
 
-export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+type Ctx = { params: Promise<{ id: string }> };
+
+const NOT_FOUND = { error: "ไม่พบที่พัก" };
+
+export async function GET(_req: Request, { params }: Ctx) {
   const { id } = await params;
   const property = await prisma.property.findUnique({ where: { id } });
 
   if (!property) {
-    return NextResponse.json({ error: "ไม่พบที่พัก" }, { status: 404 });
+    return NextResponse.json(NOT_FOUND, { status: 404 });
   }
   return NextResponse.json(property);
+}
+
+export async function PATCH(request: Request, { params }: Ctx) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "ต้องล็อกอินก่อน" }, { status: 401 });
+  }
+  const { id } = await params;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
+  }
+
+  try {
+    const ok = await updateProperty(id, session.user.id, body);
+    if (!ok) return NextResponse.json(NOT_FOUND, { status: 404 });
+    return NextResponse.json({ id });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "เกิดข้อผิดพลาด";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
+export async function DELETE(_req: Request, { params }: Ctx) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "ต้องล็อกอินก่อน" }, { status: 401 });
+  }
+  const { id } = await params;
+
+  try {
+    const ok = await deleteProperty(id, session.user.id);
+    if (!ok) return NextResponse.json(NOT_FOUND, { status: 404 });
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    if (e instanceof PropertyConflictError) {
+      return NextResponse.json({ error: e.message }, { status: 409 });
+    }
+    return NextResponse.json({ error: "เกิดข้อผิดพลาด" }, { status: 500 });
+  }
 }
