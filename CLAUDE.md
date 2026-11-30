@@ -28,7 +28,7 @@
 - lib/own-property.ts: assertNotOwnProperty (เจ้าของจองที่พักตัวเองไม่ได้ ตรวจที่ createBooking และซ่อนฟอร์ม)
 - lib/admin.ts: isAdmin (เช็ก role จากฐานข้อมูลทุกครั้ง ไม่เชื่อ token)
 - lib/rate-limit.ts: createRateLimiter (fixed window ใน memory), getClientIp / lib/limiters.ts: ตัวนับของ register (5/ชม./IP) และ login (10/15 นาที/IP+อีเมล)
-- lib/auth.ts: authOptions (Credentials + callbacks jwt/session เก็บ token.userId, login ถูกจำกัดอัตรา)
+- lib/auth.ts: authOptions (Credentials + callbacks jwt/session เก็บ token.userId; session.user.role อ่านจาก DB ทุกครั้ง ใช้แสดงเมนูเท่านั้น ห้ามใช้เป็นสิทธิ์จริง, login ถูกจำกัดอัตรา)
 - lib/properties.ts: type Property (ใช้ร่วมกันฝั่ง server/client ห้าม import prisma)
 - middleware.ts: คุ้มครอง /api/bookings/* ตอบ 401 เป็น JSON
 - app/api/properties/route.ts: GET (เฉพาะ APPROVED; ?mine=1 = ของฉันทุกสถานะ ต้องล็อกอิน), POST (ต้องล็อกอิน ตรวจ session ใน route)
@@ -38,7 +38,7 @@
 - app/api/bookings/route.ts: GET (ของฉัน), POST (guestId มาจาก session เท่านั้น)
 - app/api/bookings/[id]/cancel/route.ts: POST (ตอบ 404 ถ้ายกเลิกไม่ได้) และ cancel-preview/route.ts
 - app/api/register/route.ts: POST (จำกัดอัตรา ตอบ 429 + Retry-After)
-- app/page.tsx, app/login, app/register, app/my-bookings, app/my-properties, app/admin/properties (ไม่มีลิงก์ในเมนู พิมพ์ URL เอง), app/property/[id], app/property/[id]/edit, app/property/new
+- app/page.tsx, app/login, app/register, app/my-bookings, app/my-properties, app/admin/properties (ลิงก์ในเมนูแสดงเฉพาะ ADMIN), app/property/[id], app/property/[id]/edit, app/property/new
 - components/: user-menu, property-list, booking-form (รับ maxGuests), cancel-booking-button, providers, property-form (ใช้ร่วมกันเพิ่ม/แก้ไข), edit-property, owner-actions (Client)
 - หน้า app/property/[id]/edit เป็น Server Component ครอบ Suspense แล้วส่ง id ให้ components/edit-property (Client ห้ามรับ params ตรง ๆ ไม่งั้น build ล้ม)
 
@@ -78,7 +78,7 @@
 ## สถานะปัจจุบัน
 - เสร็จแล้ว: login, logout, สมัครสมาชิก, รายการที่พัก, รายละเอียดที่พัก, จอง (พร้อม error ที่แสดงบนหน้า), ตรวจ guests <= ที่พักรับได้ (server + ฟอร์ม), การจองของฉัน, ปุ่มยกเลิกพร้อมแสดงค่าปรับก่อนยกเลิก, ฟอร์มเพิ่มที่พัก (ผู้ใช้ที่ล็อกอินทุกคนเพิ่มได้ ไม่มี role OWNER), rate limit ของ register/login
 - เสร็จแล้ว (ผ่าน test/tsc/build และผู้ใช้ทดสอบ end-to-end ในเบราว์เซอร์แล้ว): แก้ไข/ลบที่พัก, วันหยุดพิเศษในฟอร์ม, รูปที่พัก (Cloudinary), ระบบอนุมัติที่พัก (ที่พักใหม่ = PENDING จนแอดมินอนุมัติ; APPROVED แก้ชื่อ/รายละเอียด/ที่อยู่/รูป แล้วกลับเป็น PENDING; REJECTED แก้แล้วส่งตรวจใหม่ได้; ที่พักก่อนมีระบบนี้ถูกตั้งเป็น APPROVED)
-- ยังไม่มี: ลิงก์แอดมินในเมนู (session ยังไม่มี role), ลบรูปบน Cloudinary เมื่อเอารูปออก/ลบที่พัก, จัดลำดับรูป, บังคับขนาดรูป 5MB ฝั่งเซิร์ฟเวอร์/Cloudinary, หน้ากู้คืนที่พักที่ลบ (soft delete แล้วแก้ได้ที่ฐานข้อมูลเท่านั้น), เทสอัตโนมัติของ route/ฟังก์ชันที่ใช้ DB
+- ยังไม่มี: ลบรูปบน Cloudinary เมื่อเอารูปออก/ลบที่พัก, จัดลำดับรูป, บังคับขนาดรูป 5MB ฝั่งเซิร์ฟเวอร์/Cloudinary, หน้ากู้คืนที่พักที่ลบ (soft delete แล้วแก้ได้ที่ฐานข้อมูลเท่านั้น), เทสอัตโนมัติของ route/ฟังก์ชันที่ใช้ DB
 - ข้อจำกัดที่รู้: ที่พักที่ถูกปฏิเสธ/กลับเป็น PENDING หลังมีคนจองแล้ว การจองเดิมยังอยู่ ไม่มีการแจ้งหรือยกเลิกอัตโนมัติ
 - ข้อจำกัดที่รู้: rate limit เก็บใน memory (รีเซ็ตเมื่อ restart, ใช้ไม่ได้หลาย instance, ต้องตั้ง proxy ให้เขียน x-forwarded-for ตอน deploy); ตอนรันบน localhost ไม่มี header นี้ ทุกคำขอใช้ IP "unknown" เดียวกัน ถ้าโดน 429 ตอน dev ให้ restart npm run dev
 - vitest.config.ts ตั้ง pool: "vmThreads" เพราะ pool เริ่มต้นล้มบน Windows + Node 22 + Vitest 5.1 (Cannot read properties of undefined (reading 'config'))

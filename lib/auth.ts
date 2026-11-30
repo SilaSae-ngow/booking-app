@@ -55,7 +55,16 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      if (session.user) session.user.id = token.userId as string;
+      if (session.user) {
+        session.user.id = token.userId as string;
+        // role อ่านจาก DB ทุกครั้งที่ดึง session จึงไม่ค้างเมื่อเปลี่ยนสิทธิ์
+        // ใช้แสดงเมนูเท่านั้น สิทธิ์จริงยังเช็กด้วย isAdmin ที่ API
+        const user = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { role: true },
+        });
+        session.user.role = user?.role ?? "USER";
+      }
       return session;
     },
   },

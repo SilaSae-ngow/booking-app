@@ -16,6 +16,11 @@ export default function UserMenu() {
       <Link href="/my-properties" className="underline">
         ที่พักของฉัน
       </Link>
+      {session.user.role === "ADMIN" && (
+        <Link href="/admin/properties" className="underline">
+          ตรวจสอบที่พัก
+        </Link>
+      )}
       <Link href="/property/new" className="underline">
         เพิ่มที่พัก
       </Link>
