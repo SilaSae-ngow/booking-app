@@ -3,9 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { NextResponse } from "next/server";
 
-export default function BookingForm({ propertyId }: { propertyId: string }) {
+export default function BookingForm({
+  propertyId,
+  maxGuests,
+}: {
+  propertyId: string;
+  maxGuests: number;
+}) {
   const { data: session, status } = useSession();
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
@@ -32,6 +37,12 @@ export default function BookingForm({ propertyId }: { propertyId: string }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setMessage("");
+
+    if (!Number.isInteger(guests) || guests < 1 || guests > maxGuests) {
+      setIsError(true);
+      setMessage(`จำนวนผู้เข้าพักต้องอยู่ระหว่าง 1 ถึง ${maxGuests} คน`);
+      return;
+    }
 
     const res = await fetch("/api/bookings", {
       method: "POST",
@@ -99,10 +110,11 @@ export default function BookingForm({ propertyId }: { propertyId: string }) {
         />
       </label>
       <label>
-        จำนวนผู้เข้าพัก
+        จำนวนผู้เข้าพัก (รับได้สูงสุด {maxGuests} คน)
         <input
           type="number"
           min={1}
+          max={maxGuests}
           value={guests}
           onChange={(e) => setGuests(Number(e.target.value))}
           className="w-full rounded border p-2"
