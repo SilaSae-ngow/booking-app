@@ -40,3 +40,13 @@ export function publicIdFromUrl(url: string): string | null {
   const dot = path.lastIndexOf(".");
   return dot > path.lastIndexOf("/") ? path.slice(0, dot) : path;
 }
+
+export const IMAGE_TOO_LARGE_MESSAGE = "ไฟล์รูปต้องไม่เกิน 5MB";
+
+// ฟังก์ชันล้วน: คืน URL ที่ใหญ่เกินกำหนด (เปรียบเทียบขนาดเป็นไบต์)
+export function findOversized(
+  sizes: { url: string; bytes: number }[],
+  maxBytes: number = MAX_IMAGE_BYTES,
+): string[] {
+  return sizes.filter((s) => s.bytes > maxBytes).map((s) => s.url);
+}

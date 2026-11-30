@@ -1,6 +1,10 @@
 import { prisma } from "./prisma";
-import { destroyImages } from "./cloudinary-admin";
-import { isAllowedImageUrl } from "./images";
+import { destroyImages, getImageBytes } from "./cloudinary-admin";
+import {
+  findOversized,
+  IMAGE_TOO_LARGE_MESSAGE,
+  isAllowedImageUrl,
+} from "./images";
 import { validatePropertyInput } from "./property-input";
 import { validateRejectionReason } from "./rejection-reason";
 import { reviewedContentChanged, statusAfterEdit } from "./property-status";
@@ -9,6 +13,25 @@ function assertImages(urls: string[]) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME ?? "";
   if (!urls.every((u) => isAllowedImageUrl(u, cloudName))) {
     throw new Error("รูปที่พักไม่ถูกต้อง");
+  }
+}
+
+// บังคับขีดจำกัดขนาดรูปฝั่งเซิร์ฟเวอร์ (รูปใหม่เท่านั้น เพื่อประหยัดโควตา Admin API)
+// ถามขนาดจาก Cloudinary ไม่ได้ = ปฏิเสธ (fail closed) เกินกำหนด = ลบไฟล์แล้วปฏิเสธ
+async function assertImageSizes(newUrls: string[]) {
+  if (newUrls.length === 0) return;
+
+  const sizes: { url: string; bytes: number }[] = [];
+  for (const url of newUrls) {
+    const bytes = await getImageBytes(url);
+    if (bytes === null) throw new Error("ตรวจสอบขนาดรูปไม่สำเร็จ กรุณาลองใหม่");
+    sizes.push({ url, bytes });
+  }
+
+  const tooLarge = findOversized(sizes);
+  if (tooLarge.length > 0) {
+    await deleteUnreferencedImages(tooLarge);
+    throw new Error(IMAGE_TOO_LARGE_MESSAGE);
   }
 }
 
@@ -24,6 +47,7 @@ function holidayRows(dates: string[]) {
 export async function createProperty(ownerId: string, input: unknown) {
   const { specialHolidays, images, ...data } = validatePropertyInput(input);
   assertImages(images);
+  await assertImageSizes(images);
 
   return prisma.property.create({
     data: {
@@ -49,6 +73,14 @@ export async function updateProperty(
 ): Promise<boolean> {
   const { specialHolidays, images, ...data } = validatePropertyInput(input);
   assertImages(images);
+
+  // ตรวจขนาดเฉพาะรูปที่ยังไม่เคยบันทึกกับที่พักนี้
+  const existing = await prisma.propertyImage.findMany({
+    where: { property: { id, ownerId, deletedAt: null } },
+    select: { url: true },
+  });
+  const existingUrls = new Set(existing.map((i) => i.url));
+  await assertImageSizes(images.filter((u) => !existingUrls.has(u)));
 
   // แทนที่วันหยุดพิเศษ/รูปทั้งชุดใน transaction เดียวกับการแก้ที่พัก
   // transaction คืนรายการ URL รูปที่ถูกเอาออก (null = ไม่พบที่พัก)

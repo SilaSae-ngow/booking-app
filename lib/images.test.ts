@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { isAllowedImageUrl, moveItem, publicIdFromUrl } from "./images";
+import {
+  findOversized,
+  isAllowedImageUrl,
+  moveItem,
+  publicIdFromUrl,
+} from "./images";
 import { signUploadParams } from "./cloudinary-sign";
 
 const ok = "https://res.cloudinary.com/demo/image/upload/v123/properties/abc.jpg";
@@ -63,5 +68,18 @@ describe("publicIdFromUrl", () => {
   it("ไม่พบโฟลเดอร์หรือไม่ใช่ URL ของรูป คืน null", () => {
     expect(publicIdFromUrl("https://res.cloudinary.com/demo/image/upload/v1/other/a.jpg")).toBeNull();
     expect(publicIdFromUrl("https://example.com/a.jpg")).toBeNull();
+  });
+});
+
+describe("findOversized", () => {
+  it("คืนเฉพาะรูปที่เกิน 5MB (เท่ากับพอดีผ่าน)", () => {
+    const max = 5 * 1024 * 1024;
+    expect(
+      findOversized([
+        { url: "a", bytes: max },
+        { url: "b", bytes: max + 1 },
+        { url: "c", bytes: 10 },
+      ]),
+    ).toEqual(["b"]);
   });
 });

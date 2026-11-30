@@ -51,3 +51,24 @@ export async function destroyImages(urls: string[]): Promise<void> {
     }
   }
 }
+
+// ขนาดไฟล์ (ไบต์) จาก Admin API ของ Cloudinary คืน null ถ้าถามไม่ได้/ไม่พบ
+export async function getImageBytes(url: string): Promise<number | null> {
+  const cred = credentials();
+  if (!cred || !isAllowedImageUrl(url, cred.cloudName)) return null;
+  const publicId = publicIdFromUrl(url);
+  if (!publicId) return null;
+
+  try {
+    const auth = Buffer.from(`${cred.apiKey}:${cred.apiSecret}`).toString("base64");
+    const res = await fetch(
+      `https://api.cloudinary.com/v1_1/${cred.cloudName}/resources/image/upload/${publicId}`,
+      { headers: { Authorization: `Basic ${auth}` }, cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data.bytes === "number" ? data.bytes : null;
+  } catch {
+    return null;
+  }
+}
