@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือ feature ของระบบจองที่พัก</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1f24; --muted:#59636e; --line:#d8dee4; --soft:#f6f8fa; --accent:#0969da; --code:#eff1f3; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --line:#30363d; --soft:#161b22; --accent:#4493f8; --code:#1f252d; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.7;
+    font-family: "Segoe UI", "Noto Sans Thai", Tahoma, system-ui, sans-serif; }
+  .layout { display:grid; grid-template-columns: 290px minmax(0,1fr); min-height:100vh; }
+  nav { position:sticky; top:0; height:100vh; overflow:auto; padding:1rem; border-right:1px solid var(--line); background:var(--soft); }
+  nav h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:.2rem 0 .6rem; }
+  nav input { width:100%; padding:.5rem .6rem; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); margin-bottom:.8rem; font:inherit; }
+  nav a { display:block; padding:.3rem .6rem; border-radius:6px; color:var(--fg); text-decoration:none; font-size:.92rem; }
+  nav a:hover { background:var(--code); }
+  nav a.active { background:var(--accent); color:#fff; }
+  nav a.hidden { display:none; }
+  main { padding:2rem clamp(1rem,4vw,3.5rem) 5rem; max-width:62rem; }
+  h1 { margin-top:0; font-size:1.9rem; }
+  section { padding-bottom:1.2rem; border-bottom:1px solid var(--line); margin-bottom:1.6rem; }
+  section.hidden { display:none; }
+  h2 { font-size:1.4rem; margin:1.4rem 0 .6rem; }
+  h3 { font-size:1.08rem; margin:1.2rem 0 .4rem; }
+  a { color:var(--accent); }
+  code { background:var(--code); padding:.1em .38em; border-radius:4px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size:.88em; }
+  pre.diagram { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:1rem; overflow:auto; line-height:1.5; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size:.85rem; }
+  .table-wrap { overflow-x:auto; margin:.8rem 0; }
+  table { border-collapse:collapse; width:100%; font-size:.93rem; }
+  th, td { border:1px solid var(--line); padding:.45rem .7rem; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  td:first-child { white-space:nowrap; }
+  ul, ol { padding-left:1.4rem; }
+  li { margin:.2rem 0; }
+  .hint { color:var(--muted); font-size:.85rem; margin-top:1rem; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <h2>สารบัญ</h2>
+    <input id="q" type="search" placeholder="ค้นหา เช่น booking.ts, รูป, ค่าปรับ" aria-label="ค้นหา">
+    <a href="#0-ก่อนเริ่มอ่าน-แนวคิดที่ใช้ทุก-feature" data-text="0. ก่อนเริ่มอ่าน: แนวคิดที่ใช้ทุก feature">0. ก่อนเริ่มอ่าน: แนวคิดที่ใช้ทุก feature</a>
+    <a href="#1-สมัครสมาชิก" data-text="1. สมัครสมาชิก">1. สมัครสมาชิก</a>
+    <a href="#2-เข้าสู่ระบบ-ออกจากระบบ-session" data-text="2. เข้าสู่ระบบ / ออกจากระบบ / session">2. เข้าสู่ระบบ / ออกจากระบบ / session</a>
+    <a href="#3-รายการที่พัก-หน้าแรก" data-text="3. รายการที่พัก (หน้าแรก)">3. รายการที่พัก (หน้าแรก)</a>
+    <a href="#4-รายละเอียดที่พัก" data-text="4. รายละเอียดที่พัก">4. รายละเอียดที่พัก</a>
+    <a href="#5-จองที่พัก" data-text="5. จองที่พัก">5. จองที่พัก</a>
+    <a href="#6-ยกเลิกการจอง-ค่าปรับ" data-text="6. ยกเลิกการจอง + ค่าปรับ">6. ยกเลิกการจอง + ค่าปรับ</a>
+    <a href="#7-การจองของฉัน" data-text="7. การจองของฉัน">7. การจองของฉัน</a>
+    <a href="#8-เพิ่มที่พัก" data-text="8. เพิ่มที่พัก">8. เพิ่มที่พัก</a>
+    <a href="#9-แก้ไข-ลบที่พัก" data-text="9. แก้ไข / ลบที่พัก">9. แก้ไข / ลบที่พัก</a>
+    <a href="#10-วันหยุดพิเศษ-specialholiday" data-text="10. วันหยุดพิเศษ (specialholiday)">10. วันหยุดพิเศษ (SpecialHoliday)</a>
+    <a href="#11-รูปที่พัก-cloudinary" data-text="11. รูปที่พัก (cloudinary)">11. รูปที่พัก (Cloudinary)</a>
+    <a href="#12-ระบบอนุมัติที่พัก-สำหรับแอดมิน" data-text="12. ระบบอนุมัติที่พัก (สำหรับแอดมิน)">12. ระบบอนุมัติที่พัก (สำหรับแอดมิน)</a>
+    <a href="#13-ที่พักของฉัน" data-text="13. ที่พักของฉัน">13. ที่พักของฉัน</a>
+    <a href="#14-เทส-และฐานข้อมูลสำหรับเทส" data-text="14. เทส และฐานข้อมูลสำหรับเทส">14. เทส และฐานข้อมูลสำหรับเทส</a>
+    <a href="#ลำดับอ่านที่แนะนำ-ถ้าเพิ่งเริ่มทำความเข้าใจ" data-text="ลำดับอ่านที่แนะนำ (ถ้าเพิ่งเริ่มทำความเข้าใจ)">ลำดับอ่านที่แนะนำ (ถ้าเพิ่งเริ่มทำความเข้าใจ)</a>
+    <p class="hint">คลิกชื่อไฟล์ในตารางเพื่อเปิดใน VS Code<br>(ใช้ได้เมื่อเปิดหน้านี้บนเครื่องที่มีโปรเจกต์)</p>
+  </nav>
+  <main>
+<h1>คู่มือ feature ของระบบจองที่พัก</h1>
+<p>เอกสารนี้บอกว่าแต่ละ feature ทำงานอย่างไร และต้องเปิดไฟล์ไหนบ้างเพื่อทำความเข้าใจ<br>ลิงก์ทุกอันคลิกเปิดไฟล์ได้จาก VS Code (ข้อมูล ณ commit <code>3a7eddf</code>)</p>
+<section id="0-ก่อนเริ่มอ่าน-แนวคิดที่ใช้ทุก-feature">
+<h2>0. ก่อนเริ่มอ่าน: แนวคิดที่ใช้ทุก feature</h2>
+<h3 id="เส้นทางของข้อมูล">เส้นทางของข้อมูล</h3>
+<p>ทุก feature ไหลตามเส้นทางเดียวกัน อ่านจากบนลงล่าง:</p>
+<pre class="diagram">หน้าเว็บ (app/**/page.tsx)
+   └─ คอมโพเนนต์ฟอร์ม/ปุ่ม (components/*.tsx, เป็น Client)
+        └─ เรียก API (app/api/**/route.ts)  ← ตรวจ session/สิทธิ์ตรงนี้
+             └─ ตรรกะธุรกิจ (lib/*.ts)      ← กฎทั้งหมดอยู่ตรงนี้
+                  └─ ฐานข้อมูล (lib/prisma.ts → prisma/schema.prisma)</pre>
+<h3 id="กฎที่ทำให้อ่านโค้ดง่ายขึ้น">กฎที่ทำให้อ่านโค้ดง่ายขึ้น</h3>
+<div class="table-wrap"><table><thead><tr><th>กฎ</th><th>อธิบาย</th></tr></thead><tbody><tr><td>ตรวจที่เซิร์ฟเวอร์เสมอ</td><td>ฟอร์มฝั่งเบราว์เซอร์ตรวจให้ผู้ใช้สะดวกเท่านั้น สิทธิ์และกฎจริงอยู่ที่ <code>route.ts</code> และ <code>lib/</code></td></tr><tr><td>ฟังก์ชันล้วน (pure) แยกจาก DB</td><td>ตรรกะที่ตรวจข้อมูล (เช่น <code>property-input.ts</code>, <code>property-status.ts</code>) ไม่แตะฐานข้อมูล จึงมีเทสเร็ว ฟังก์ชันที่แตะ DB อยู่ใน <code>*-server.ts</code> หรือ <code>booking.ts</code></td></tr><tr><td>ไฟล์ <code>"use client"</code> ห้าม import prisma</td><td>จะดึง DB เข้าเบราว์เซอร์ จึงมีไฟล์ type แยก เช่น <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties.ts">lib/properties.ts</a></td></tr><tr><td>ที่พักที่ไม่ใช่ <code>APPROVED</code> หรือถูกลบ</td><td>ต้องซ่อนจากคนทั่วไปทุก query (ดู feature 12 และ 9)</td></tr></tbody></table></div>
+<h3 id="โครงสร้างข้อมูล-prisma-schema-prisma-prisma-schema-prisma">โครงสร้างข้อมูล: <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/prisma/schema.prisma">prisma/schema.prisma</a></h3>
+<ul><li><strong>User</strong>: อีเมล, รหัสผ่าน (hash), <code>role</code> (<code>USER</code> / <code>ADMIN</code>)</li><li><strong>Property</strong>: ข้อมูลที่พัก + <code>status</code> (<code>PENDING</code> / <code>APPROVED</code> / <code>REJECTED</code>) + <code>deletedAt</code> (soft delete) + <code>rejectionReason</code></li><li><strong>PropertyImage</strong>: รูปของที่พัก เรียงด้วย <code>order</code></li><li><strong>SpecialHoliday</strong>: วันหยุดพิเศษของที่พัก (วันที่ซ้ำในที่พักเดียวกันไม่ได้)</li><li><strong>Booking</strong>: การจอง <code>CONFIRMED</code> / <code>CANCELLED</code> พร้อมยอดเงินและค่าปรับ</li></ul>
+<p>ประวัติการเปลี่ยน schema อยู่ใน <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/prisma/migrations">prisma/migrations/</a> เรียงตามวันที่</p>
+</section>
+<section id="1-สมัครสมาชิก">
+<h2>1. สมัครสมาชิก</h2>
+<p><strong>ทำอะไร:</strong> ผู้ใช้กรอกอีเมล ชื่อ รหัสผ่าน แล้วเข้าสู่ระบบอัตโนมัติ</p>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/register/page.tsx">app/register/page.tsx</a></td><td>ฟอร์มสมัคร เรียก <code>/api/register</code> แล้ว <code>signIn</code> ต่อ</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/register/route.ts">app/api/register/route.ts</a></td><td>รับคำขอ, จำกัดอัตรา (ตอบ 429 + <code>Retry-After</code>), เรียก <code>registerUser</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/register.ts">lib/register.ts</a></td><td><code>validateRegistration</code> ตรวจอีเมล/ชื่อ/รหัสผ่าน (อย่างน้อย 8 ตัว) ฟังก์ชันล้วน</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/users.ts">lib/users.ts</a></td><td><code>registerUser</code> hash รหัสผ่านด้วย bcrypt แล้วสร้าง User จับอีเมลซ้ำจาก constraint ใน DB</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/rate-limit.ts">lib/rate-limit.ts</a>, <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/limiters.ts">lib/limiters.ts</a></td><td>ตัวนับจำกัดอัตรา (เก็บใน memory) สมัคร 5 ครั้ง/ชม./IP</td></tr></tbody></table></div>
+<p><strong>จุดที่ควรรู้:</strong> <code>role</code> ไม่รับจากฟอร์ม ใช้ค่าเริ่มต้น <code>USER</code> เสมอ<br><strong>เทส:</strong> <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/register.test.ts">lib/register.test.ts</a>, <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/rate-limit.test.ts">lib/rate-limit.test.ts</a></p>
+</section>
+<section id="2-เข้าสู่ระบบ-ออกจากระบบ-session">
+<h2>2. เข้าสู่ระบบ / ออกจากระบบ / session</h2>
+<p><strong>ทำอะไร:</strong> login ด้วยอีเมล+รหัสผ่าน เก็บ session เป็น JWT</p>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/login/page.tsx">app/login/page.tsx</a></td><td>ฟอร์ม login เรียก <code>signIn("credentials")</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/auth.ts">lib/auth.ts</a></td><td><code>authOptions</code> ของ next-auth v4: ตรวจรหัสผ่าน (<code>authorize</code>), จำกัดอัตรา login (10 ครั้ง/15 นาที), <code>jwt</code>/<code>session</code> callback</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/auth/[...nextauth]/route.ts">app/api/auth/[...nextauth]/route.ts</a></td><td>จุดเชื่อม next-auth เข้ากับ Next.js</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/types/next-auth.d.ts">types/next-auth.d.ts</a></td><td>เพิ่ม <code>session.user.id</code> และ <code>session.user.role</code> ให้ TypeScript รู้จัก</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/providers.tsx">components/providers.tsx</a></td><td>ห่อทั้งแอปด้วย <code>SessionProvider</code> ทำให้ <code>useSession()</code> ใช้ได้</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/user-menu.tsx">components/user-menu.tsx</a></td><td>เมนูบนสุด: ชื่อผู้ใช้, ลิงก์ต่าง ๆ, ปุ่มออกจากระบบ</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/middleware.ts">middleware.ts</a></td><td>ด่านแรกของ <code>/api/bookings/*</code> ถ้าไม่ล็อกอินตอบ 401 เป็น JSON</td></tr></tbody></table></div>
+<p><strong>จุดที่ควรรู้:</strong></p>
+<ul><li>login ผิดตอบข้อความเดียวกันไม่ว่าอีเมลมีหรือไม่ (กันคนเดาอีเมล)</li><li><code>session.user.role</code> อ่านจาก DB ทุกครั้ง ใช้ <strong>แสดงเมนูเท่านั้น</strong> สิทธิ์จริงเช็กด้วย <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/admin.ts">lib/admin.ts</a> ที่ API</li><li>API อื่น (ที่พัก, แอดมิน) ตรวจ session เองใน <code>route.ts</code> ด้วย <code>getServerSession(authOptions)</code></li></ul>
+</section>
+<section id="3-รายการที่พัก-หน้าแรก">
+<h2>3. รายการที่พัก (หน้าแรก)</h2>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/page.tsx">app/page.tsx</a></td><td>หน้าแรก: เมนู + รายการ (ครอบ <code>Suspense</code>)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/property-list.tsx">components/property-list.tsx</a></td><td>Server Component ดึง <code>/api/properties</code> แล้วแสดงการ์ด + รูปปก</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/properties/route.ts">app/api/properties/route.ts</a></td><td><code>GET</code> ส่งเฉพาะที่พัก <code>APPROVED</code> และยังไม่ถูกลบ พร้อมรูปแรก</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties.ts">lib/properties.ts</a></td><td>type <code>Property</code> ที่ใช้ร่วม server/client</td></tr></tbody></table></div>
+<p><strong>จุดที่ควรรู้:</strong> หน้า Server ที่ดึงข้อมูลต้องมี <code>await connection()</code> และอยู่ใต้ <code>&lt;Suspense&gt;</code> ไม่งั้น build ล้ม</p>
+</section>
+<section id="4-รายละเอียดที่พัก">
+<h2>4. รายละเอียดที่พัก</h2>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/property/[id]/page.tsx">app/property/[id]/page.tsx</a></td><td>แสดงรูป ชื่อ ราคา สถานะ (ถ้าไม่ใช่ APPROVED) + ปุ่มเจ้าของ + ฟอร์มจอง</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/properties/[id]/route.ts">app/api/properties/[id]/route.ts</a></td><td><code>GET</code>: ที่พักที่ไม่ใช่ APPROVED เห็นได้เฉพาะเจ้าของ/แอดมิน ที่พักที่ลบแล้ว 404 กับทุกคน</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-status.ts">lib/property-status.ts</a></td><td><code>canViewProperty</code> ตัดสินว่าใครเห็นได้</td></tr></tbody></table></div>
+<p><strong>จุดที่ควรรู้:</strong> หน้านี้ดึงข้อมูลผ่าน API ฝั่งเซิร์ฟเวอร์ จึงต้องส่ง cookie ต่อไปด้วย (ดู <code>getProperty</code> ในไฟล์หน้า) ไม่งั้นเจ้าของจะเปิดที่พักที่รออนุมัติของตัวเองไม่ได้</p>
+</section>
+<section id="5-จองที่พัก">
+<h2>5. จองที่พัก</h2>
+<p><strong>ทำอะไร:</strong> เลือกวัน กรอกชื่อ/จำนวนคน แล้วจอง ระบบคิดราคาเอง</p>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/booking-form.tsx">components/booking-form.tsx</a></td><td>ฟอร์มจอง (Client) ซ่อนเมื่อเป็นเจ้าของที่พัก, แสดง error จากเซิร์ฟเวอร์</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/bookings/route.ts">app/api/bookings/route.ts</a></td><td><code>POST</code> สร้างการจอง <code>guestId</code> มาจาก session เท่านั้น / <code>GET</code> การจองของฉัน</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/booking.ts">lib/booking.ts</a></td><td><code>createBooking</code> ทำเป็นลำดับ: ≥1 คืน → ที่พักต้อง APPROVED และไม่ถูกลบ → ไม่ใช่เจ้าของ → guests ไม่เกิน → ไม่ซ้อนวัน → คิดราคา → บันทึก</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/calculateTotal.ts">lib/calculateTotal.ts</a></td><td>คิดราคาทีละคืน: คืนวันหยุดรายสัปดาห์หรืออยู่ใน SpecialHoliday ใช้ <code>holidayPrice</code> ที่เหลือใช้ <code>weekdayPrice</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/penalty.ts">lib/penalty.ts</a></td><td><code>checkOneNight</code> ตรวจขั้นต่ำ 1 คืน</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/guests.ts">lib/guests.ts</a></td><td><code>validateGuests</code> จำนวนผู้เข้าพัก 1..ที่ที่พักรับได้</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/own-property.ts">lib/own-property.ts</a></td><td><code>assertNotOwnProperty</code> เจ้าของจองที่พักตัวเองไม่ได้</td></tr></tbody></table></div>
+<p><strong>กฎสำคัญ:</strong></p>
+<ul><li>ช่วงเวลาแบบ <code>[checkIn, checkOut)</code> วัน checkOut ไม่นับเป็นคืนที่พัก</li><li>ราคาคิดที่เซิร์ฟเวอร์เท่านั้น ไม่รับ <code>totalAmount</code> จาก client</li><li>กันจองซ้อนวัน <strong>สองชั้น</strong>: โค้ดตรวจก่อน (<code>hasOverlappingBooking</code>) + constraint <code>booking_no_overlap</code> ใน DB (<a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/prisma/migrations/20261118035942_booking_no_overlap/migration.sql">migration</a>) กันกรณีสองคนกดพร้อมกัน</li></ul>
+<p><strong>เทส:</strong> <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/guests.test.ts">lib/guests.test.ts</a>, <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/own-property.test.ts">lib/own-property.test.ts</a>, <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/booking.db.test.ts">lib/booking.db.test.ts</a></p>
+</section>
+<section id="6-ยกเลิกการจอง-ค่าปรับ">
+<h2>6. ยกเลิกการจอง + ค่าปรับ</h2>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/cancel-booking-button.tsx">components/cancel-booking-button.tsx</a></td><td>ปุ่มยกเลิก: กดแล้วเรียก preview แสดงค่าปรับก่อน แล้วค่อยยืนยัน</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/bookings/[id]/cancel-preview/route.ts">app/api/bookings/[id]/cancel-preview/route.ts</a></td><td><code>POST</code> คำนวณค่าปรับให้ดูเฉยๆ ยังไม่ยกเลิก</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/bookings/[id]/cancel/route.ts">app/api/bookings/[id]/cancel/route.ts</a></td><td><code>POST</code> ยกเลิกจริง ถ้าทำไม่ได้ตอบ 404 ข้อความเดียว</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/booking.ts">lib/booking.ts</a></td><td><code>previewCancelPenalty</code>, <code>cancelBooking</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/penalty.ts">lib/penalty.ts</a></td><td><code>calculatePenalty</code></td></tr></tbody></table></div>
+<p><strong>กฎค่าปรับ</strong> (นับตามวันปฏิทินเวลาไทย Asia/Bangkok): ก่อนเช็คอิน ≥2 วัน ฟรี, 1 วัน = 50%, วันเช็คอินหรือหลังจากนั้น = 100%<br><strong>จุดที่ควรรู้:</strong> <code>cancelBooking</code> ใช้ <code>updateMany</code> เงื่อนไข <code>id + status=CONFIRMED + guestId</code> ในคำสั่งเดียว กันยกเลิกซ้ำและกันยกเลิกของคนอื่น ข้อความ error รวมเป็นอันเดียว ไม่เปิดเผยว่ามี booking นั้นหรือไม่<br><strong>เทส:</strong> <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/penalty.test.ts">lib/penalty.test.ts</a></p>
+</section>
+<section id="7-การจองของฉัน">
+<h2>7. การจองของฉัน</h2>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/my-bookings/page.tsx">app/my-bookings/page.tsx</a></td><td>Server Component ดึง <code>/api/bookings</code> (ส่ง cookie ต่อ) แสดงรายการ + ปุ่มยกเลิก</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/bookings/route.ts">app/api/bookings/route.ts</a></td><td><code>GET</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/booking.ts">lib/booking.ts</a></td><td><code>listBookingsByGuest</code></td></tr></tbody></table></div>
+</section>
+<section id="8-เพิ่มที่พัก">
+<h2>8. เพิ่มที่พัก</h2>
+<p><strong>ทำอะไร:</strong> ผู้ใช้ที่ล็อกอินทุกคนเพิ่มที่พักได้ ที่พักใหม่เป็น <code>PENDING</code> รอแอดมินอนุมัติ (ดู feature 12)</p>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/property/new/page.tsx">app/property/new/page.tsx</a></td><td>หน้าเพิ่ม (บางมาก แค่เรียกฟอร์ม)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/property-form.tsx">components/property-form.tsx</a></td><td><strong>ฟอร์มกลาง</strong> ใช้ทั้งเพิ่มและแก้ไข: ข้อมูลพื้นฐาน, ราคา, เวลา, วันหยุดรายสัปดาห์, วันหยุดพิเศษ, รูป</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/properties/route.ts">app/api/properties/route.ts</a></td><td><code>POST</code> ต้องล็อกอิน</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-input.ts">lib/property-input.ts</a></td><td><code>validatePropertyInput</code> ตรวจและ normalize ข้อมูลทั้งก้อน <strong>ทิ้งฟิลด์ที่ไม่รู้จัก</strong> (เช่น <code>ownerId</code>, <code>status</code>)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties-server.ts">lib/properties-server.ts</a></td><td><code>createProperty</code> (<code>ownerId</code> จาก session, <code>status</code> เริ่ม PENDING)</td></tr></tbody></table></div>
+<p><strong>จุดที่ควรรู้:</strong> อ่าน <code>validatePropertyInput</code> ก่อน จะเห็นกฎของข้อมูลที่พักทั้งหมดในที่เดียว<br><strong>เทส:</strong> <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-input.test.ts">lib/property-input.test.ts</a>, <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties-server.db.test.ts">lib/properties-server.db.test.ts</a></p>
+</section>
+<section id="9-แก้ไข-ลบที่พัก">
+<h2>9. แก้ไข / ลบที่พัก</h2>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/property/[id]/edit/page.tsx">app/property/[id]/edit/page.tsx</a></td><td>หน้าแก้ไข (Server Component ครอบ Suspense)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/edit-property.tsx">components/edit-property.tsx</a></td><td>โหลดข้อมูลเดิม ตรวจว่าเป็นเจ้าของ แล้วเปิด <code>PropertyForm</code> โหมดแก้ไข</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/owner-actions.tsx">components/owner-actions.tsx</a></td><td>ลิงก์ "แก้ไข" และปุ่ม "ลบ" แสดงเฉพาะเจ้าของ</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/properties/[id]/route.ts">app/api/properties/[id]/route.ts</a></td><td><code>PATCH</code> และ <code>DELETE</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties-server.ts">lib/properties-server.ts</a></td><td><code>updateProperty</code>, <code>deleteProperty</code></td></tr></tbody></table></div>
+<p><strong>กฎสำคัญ:</strong></p>
+<ul><li>แก้/ลบได้เฉพาะเจ้าของ โดยใส่ <code>ownerId</code> ไว้ใน <code>where</code> ของคำสั่ง DB เอง คนอื่นหรือไม่พบได้ 404 เหมือนกัน</li><li><strong>ลบเป็น soft delete</strong>: ตั้ง <code>deletedAt</code> ไม่ลบข้อมูล เพื่อเก็บประวัติการจอง ที่พักที่ลบแล้วหายจากทุก query</li><li>ลบไม่ได้ถ้ามีการจอง <code>CONFIRMED</code> ที่ <code>checkOut</code> หลังวันนี้ (ตอบ 409 ผ่าน <code>PropertyConflictError</code>)</li><li>แก้ไข = แทนที่ <strong>วันหยุดพิเศษและรูปทั้งชุด</strong> ใน transaction เดียว</li><li>เมื่อเพิ่ม query ที่พักใหม่ในอนาคต ต้องกรอง <code>deletedAt: null</code> เอง</li></ul>
+</section>
+<section id="10-วันหยุดพิเศษ-specialholiday">
+<h2>10. วันหยุดพิเศษ (SpecialHoliday)</h2>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/property-form.tsx">components/property-form.tsx</a></td><td>ช่องเลือกวัน + ปุ่ม "เพิ่ม" + รายการที่ลบได้</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-input.ts">lib/property-input.ts</a></td><td>ตรวจว่าเป็นวันที่จริง รูปแบบ <code>YYYY-MM-DD</code> ตัดซ้ำ เรียงลำดับ ไม่เกิน 366 วัน</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties-server.ts">lib/properties-server.ts</a></td><td>บันทึกลงตาราง <code>SpecialHoliday</code> (<code>holidayRows</code>)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/calculateTotal.ts">lib/calculateTotal.ts</a></td><td>ใช้วันเหล่านี้คิดราคาตอนจอง</td></tr></tbody></table></div>
+</section>
+<section id="11-รูปที่พัก-cloudinary">
+<h2>11. รูปที่พัก (Cloudinary)</h2>
+<p><strong>แนวคิด:</strong> เบราว์เซอร์อัปโหลดไฟล์ตรงไป Cloudinary (ไฟล์ไม่ผ่านเซิร์ฟเวอร์เรา) เซิร์ฟเวอร์ออก "ลายเซ็น" ให้ และเก็บเฉพาะ URL</p>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/property-form.tsx">components/property-form.tsx</a></td><td>เลือกไฟล์, ตรวจชนิด/ขนาดเบื้องต้น, ขอลายเซ็น, อัปโหลด, ปุ่ม ←/→ จัดลำดับ, ปุ่ม × ลบ</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/uploads/sign/route.ts">app/api/uploads/sign/route.ts</a></td><td>ออกลายเซ็นให้ผู้ที่ล็อกอิน (secret ไม่ออกจากเซิร์ฟเวอร์)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/cloudinary-sign.ts">lib/cloudinary-sign.ts</a></td><td><code>signUploadParams</code> สร้างลายเซ็น (ใช้ <code>node:crypto</code> ห้าม import ใน Client Component)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/images.ts">lib/images.ts</a></td><td>ค่าคงที่ (สูงสุด 8 รูป, 5MB), <code>isAllowedImageUrl</code>, <code>moveItem</code>, <code>publicIdFromUrl</code>, <code>findOversized</code> ปลอดภัยใช้ทั้งสองฝั่ง</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/cloudinary-admin.ts">lib/cloudinary-admin.ts</a></td><td>ฝั่งเซิร์ฟเวอร์เท่านั้น: <code>getImageBytes</code> (เช็กขนาดจริง), <code>destroyImages</code> (ลบไฟล์)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties-server.ts">lib/properties-server.ts</a></td><td><code>assertImages</code> (รับเฉพาะ URL ของ cloud+โฟลเดอร์เรา), <code>assertImageSizes</code> (เกิน 5MB ปฏิเสธ+ลบ), ลบไฟล์ของรูปที่ถูกเอาออก</td></tr></tbody></table></div>
+<p><strong>ลำดับเหตุการณ์ตอนกดบันทึก:</strong> ตรวจ URL → ตรวจขนาดรูปใหม่ผ่าน Admin API (ถามไม่ได้ = ปฏิเสธ) → บันทึกใน transaction → ลบไฟล์รูปที่ถูกเอาออก (ข้ามรูปที่ที่พักอื่นยังใช้ และถ้าลบพลาดก็ไม่ทำให้การบันทึกล้ม)<br><strong>ต้องมีใน <code>.env</code>:</strong> <code>CLOUDINARY_CLOUD_NAME</code>, <code>CLOUDINARY_API_KEY</code>, <code>CLOUDINARY_API_SECRET</code><br><strong>เทส:</strong> <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/images.test.ts">lib/images.test.ts</a></p>
+</section>
+<section id="12-ระบบอนุมัติที่พัก-สำหรับแอดมิน">
+<h2>12. ระบบอนุมัติที่พัก (สำหรับแอดมิน)</h2>
+<p><strong>วงจรสถานะ:</strong></p>
+<pre class="diagram">สร้างใหม่ ──► PENDING ──แอดมินอนุมัติ──► APPROVED  (ขึ้นรายการ จองได้)
+                 ▲  └──แอดมินปฏิเสธ+เหตุผล──► REJECTED
+                 │                              │
+                 └────── เจ้าของแก้ไขแล้วส่งตรวจใหม่ ┘
+APPROVED + เจ้าของแก้ ชื่อ/รายละเอียด/ที่อยู่/จังหวัด/ย่าน/รูป ──► กลับเป็น PENDING
+(แก้ราคา วันหยุด เวลา จำนวนคน = ยังคง APPROVED)</pre>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-status.ts">lib/property-status.ts</a></td><td><strong>ตรรกะสถานะทั้งหมด (ฟังก์ชันล้วน):</strong> <code>statusAfterEdit</code>, <code>reviewedContentChanged</code>, <code>canViewProperty</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-status-label.ts">lib/property-status-label.ts</a></td><td>ข้อความสถานะภาษาไทย</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/rejection-reason.ts">lib/rejection-reason.ts</a></td><td><code>validateRejectionReason</code> ต้องไม่ว่าง ไม่เกิน 500 ตัวอักษร</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/admin.ts">lib/admin.ts</a></td><td><code>isAdmin</code> เช็ก role จาก DB ทุกครั้ง (เปลี่ยนสิทธิ์แล้วมีผลทันที)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/properties-server.ts">lib/properties-server.ts</a></td><td><code>reviewProperty</code> (ปฏิเสธต้องมีเหตุผล, อนุมัติล้างเหตุผล), <code>updateProperty</code> คำนวณสถานะใหม่</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/admin/properties/route.ts">app/api/admin/properties/route.ts</a></td><td><code>GET</code> รายการ PENDING</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/admin/properties/[id]/review/route.ts">app/api/admin/properties/[id]/review/route.ts</a></td><td><code>POST {decision, reason}</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/admin/properties/page.tsx">app/admin/properties/page.tsx</a></td><td>หน้าแอดมิน: ดูรายละเอียด/รูป กรอกเหตุผล กดอนุมัติ/ปฏิเสธ</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/components/user-menu.tsx">components/user-menu.tsx</a></td><td>ลิงก์ "ตรวจสอบที่พัก" แสดงเฉพาะ ADMIN</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/scripts/make-admin.ts">scripts/make-admin.ts</a></td><td>ตั้งผู้ใช้เป็นแอดมิน</td></tr></tbody></table></div>
+<p><strong>วิธีตั้งแอดมิน:</strong> <code>npx tsx scripts/make-admin.ts อีเมล</code> แล้วล็อกอินใหม่<br><strong>จุดที่ควรรู้:</strong> ผู้ที่ไม่ใช่แอดมินเรียก API แอดมินได้ 404 (ไม่บอกว่ามีหน้านี้) และ <code>status</code> ที่ client ส่งมาถูกทิ้งเสมอ เจ้าของอนุมัติตัวเองไม่ได้<br><strong>เทส:</strong> <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-status.test.ts">lib/property-status.test.ts</a>, <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/rejection-reason.test.ts">lib/rejection-reason.test.ts</a>, <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/properties/properties-routes.db.test.ts">app/api/properties/properties-routes.db.test.ts</a></p>
+</section>
+<section id="13-ที่พักของฉัน">
+<h2>13. ที่พักของฉัน</h2>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/my-properties/page.tsx">app/my-properties/page.tsx</a></td><td>รายการที่พักของตัวเองทุกสถานะ พร้อมเหตุผลถ้าถูกปฏิเสธ</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/app/api/properties/route.ts">app/api/properties/route.ts</a></td><td><code>GET ?mine=1</code> (ต้องล็อกอิน ไม่รวมที่พักที่ลบแล้ว)</td></tr></tbody></table></div>
+</section>
+<section id="14-เทส-และฐานข้อมูลสำหรับเทส">
+<h2>14. เทส และฐานข้อมูลสำหรับเทส</h2>
+<div class="table-wrap"><table><thead><tr><th>ชุดเทส</th><th>คำสั่ง</th><th>ใช้ฐานข้อมูล?</th><th>ไฟล์</th></tr></thead><tbody><tr><td>เทสทั่วไป (ฟังก์ชันล้วน)</td><td><code>npm test</code></td><td>ไม่</td><td><code>lib/*.test.ts</code> ตั้งค่าที่ <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/vitest.config.ts">vitest.config.ts</a></td></tr><tr><td>เทสที่ต่อฐานข้อมูล</td><td><code>npm run test:db</code></td><td>ใช่ (<code>&lt;ชื่อเดิม&gt;_test</code> เท่านั้น)</td><td><code>*.db.test.ts</code> ตั้งค่าที่ <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/vitest.db.config.ts">vitest.db.config.ts</a></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>ไฟล์</th><th>หน้าที่</th></tr></thead><tbody><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/scripts/setup-test-db.ts">scripts/setup-test-db.ts</a></td><td><code>npm run test:db:setup</code> สร้างฐานข้อมูลเทส + apply migration (รันครั้งแรก และเมื่อมี migration ใหม่)</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/test-db-url.ts">lib/test-db-url.ts</a></td><td><strong>ตัวกันพลาด:</strong> ปฏิเสธถ้าชื่อฐานข้อมูลไม่ลงท้าย <code>_test</code></td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/tests/db-setup.ts">tests/db-setup.ts</a></td><td>ชี้ prisma ไปฐานข้อมูลเทสก่อนทุกไฟล์เทส</td></tr><tr><td><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/tests/db-helpers.ts">tests/db-helpers.ts</a></td><td><code>resetDb</code> (ล้างทุกตาราง), ตัวช่วยสร้างผู้ใช้/ที่พัก</td></tr></tbody></table></div>
+<p>เทสฝั่ง DB จำลอง session ด้วย mock ของ <code>getServerSession</code> และ mock <code>cloudinary-admin</code> จึงไม่ยิงเครือข่ายจริง<br><strong>ที่ยังไม่มีเทส:</strong> route จองและยกเลิก (<code>/api/bookings</code>)</p>
+</section>
+<section id="ลำดับอ่านที่แนะนำ-ถ้าเพิ่งเริ่มทำความเข้าใจ">
+<h2>ลำดับอ่านที่แนะนำ (ถ้าเพิ่งเริ่มทำความเข้าใจ)</h2>
+<ol><li><a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/prisma/schema.prisma">prisma/schema.prisma</a>: ดูว่ามีข้อมูลอะไรบ้าง</li><li>feature 3 → 4: ดูเส้นทาง "หน้า → API → DB" แบบง่ายที่สุด</li><li>feature 5 → 6: กฎธุรกิจหลักของระบบ (ราคา, ซ้อนวัน, ค่าปรับ)</li><li>feature 8 → 9: ฟอร์มที่พักและสิทธิ์ของเจ้าของ</li><li>feature 12: ตรรกะสถานะ (เริ่มที่ <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/lib/property-status.ts">lib/property-status.ts</a> สั้นและอ่านง่าย)</li><li>feature 11: รูป (ซับซ้อนที่สุด เพราะมี 3 ฝ่าย: เบราว์เซอร์, เซิร์ฟเวอร์เรา, Cloudinary)</li></ol>
+<p>กติกาการทำงานในโปรเจกต์และคำสั่งทั้งหมดอยู่ที่ <a href="vscode://file/c:/Users/Oil/Documents/Project-code/booking-app/CLAUDE.md">CLAUDE.md</a></p>
+</section>
+  </main>
+</div>
+<script>
+  const links = [...document.querySelectorAll("nav a")];
+  const sections = [...document.querySelectorAll("main section")];
+
+  // ไฮไลต์หัวข้อที่กำลังอ่าน
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+      }
+    }
+  }, { rootMargin: "0px 0px -70% 0px" });
+  sections.forEach((s) => io.observe(s));
+
+  // ค้นหา: ซ่อนหัวข้อที่ไม่มีคำค้นทั้งในสารบัญและเนื้อหา
+  document.getElementById("q").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    sections.forEach((s, i) => {
+      const hit = !q || s.textContent.toLowerCase().includes(q);
+      s.classList.toggle("hidden", !hit);
+      if (links[i]) links[i].classList.toggle("hidden", !hit);
+    });
+  });
+</script>
+</body>
+</html>
