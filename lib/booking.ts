@@ -32,6 +32,24 @@ export async function hasOverlappingBooking(
   return found !== null;
 }
 
+export async function listBookingsByGuest(userId: string) {
+  return prisma.booking.findMany({
+    where: { guestId: userId },
+    orderBy: { checkIn: "desc" },
+    select: {
+      id: true,
+      status: true,
+      checkIn: true,
+      checkOut: true,
+      guests: true,
+      totalAmount: true,
+      totalPenalty: true,
+      cancelledAt: true,
+      property: { select: { id: true, name: true } },
+    },
+  });
+}
+
 export async function cancelBooking(bookingId: string, userId: string) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId, guestId: userId },

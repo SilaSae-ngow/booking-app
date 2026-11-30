@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 
 export default function UserMenu() {
@@ -9,6 +10,9 @@ export default function UserMenu() {
   return (
     <div className="flex items-center gap-3 p-4">
       <span>สวัสดี {session.user?.name}</span>
+      <Link href="/my-bookings" className="underline">
+        การจองของฉัน
+      </Link>
       <button
         onClick={() => signOut({ callbackUrl: "/login" })}
         className="rounded bg-black px-3 py-1 text-white"
