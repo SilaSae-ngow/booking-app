@@ -146,7 +146,9 @@ export default function PropertyForm({
         );
         const data = await res.json();
         if (!res.ok || !data.secure_url) {
-          throw new Error("อัปโหลดรูปไม่สำเร็จ");
+          throw new Error(
+            `อัปโหลดรูปไม่สำเร็จ: ${data.error?.message ?? res.status}`,
+          );
         }
         uploaded.push(data.secure_url);
       }
