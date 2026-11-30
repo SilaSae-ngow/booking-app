@@ -2,6 +2,7 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -53,6 +54,13 @@ export default function LoginPage() {
         <button type="submit" className="rounded bg-black p-2 text-white">
           เข้าสู่ระบบ
         </button>
+
+        <p>
+          ยังไม่มีบัญชี?{" "}
+          <Link href="/register" className="underline">
+            สมัครสมาชิก
+          </Link>
+        </p>
       </form>
     </main>
   );
