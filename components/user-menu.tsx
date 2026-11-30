@@ -13,6 +13,9 @@ export default function UserMenu() {
       <Link href="/my-bookings" className="underline">
         การจองของฉัน
       </Link>
+      <Link href="/property/new" className="underline">
+        เพิ่มที่พัก
+      </Link>
       <button
         onClick={() => signOut({ callbackUrl: "/login" })}
         className="rounded bg-black px-3 py-1 text-white"
