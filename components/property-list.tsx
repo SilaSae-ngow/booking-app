@@ -22,6 +22,14 @@ export default async function PropertyList() {
     <main className="grid gap-4 p-6">
       {properties.map((p) => (
         <div key={p.id} className="rounded border p-4">
+          {p.images?.[0] && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={p.images[0].url}
+              alt={p.name}
+              className="mb-2 h-48 w-full rounded object-cover"
+            />
+          )}
           <h2 className="font-semibold">{p.name}</h2>
           <p>{p.address}</p>
           <p>

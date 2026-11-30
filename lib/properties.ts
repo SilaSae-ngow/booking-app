@@ -10,4 +10,5 @@ export type Property = {
   address: string;
   weekdayPrice: number;
   holidayPrice: number;
+  images?: { url: string }[]; // เรียงตามลำดับ รูปแรกคือรูปปก
 };

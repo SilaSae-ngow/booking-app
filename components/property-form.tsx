@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { MAX_IMAGES, MAX_IMAGE_BYTES } from "@/lib/images";
 
 const WEEK_DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 
@@ -26,6 +27,7 @@ export type PropertyFormValues = {
   checkOutTime: string; // HH:mm
   holidayWeekDays: number[];
   specialHolidays: string[]; // YYYY-MM-DD
+  images: string[];
 };
 
 // ช่องว่างต้องไม่กลายเป็น 0 ส่ง null ให้เซิร์ฟเวอร์ปฏิเสธแทน
@@ -67,6 +69,8 @@ export default function PropertyForm({
     initial?.specialHolidays ?? [],
   );
   const [newHoliday, setNewHoliday] = useState("");
+  const [images, setImages] = useState<string[]>(initial?.images ?? []);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -100,6 +104,60 @@ export default function PropertyForm({
     setNewHoliday("");
   }
 
+  async function uploadImages(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError("");
+
+    const picked = Array.from(files);
+    if (images.length + picked.length > MAX_IMAGES) {
+      setError(`อัปโหลดได้สูงสุด ${MAX_IMAGES} รูป`);
+      return;
+    }
+    for (const f of picked) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) {
+        setError("รองรับเฉพาะไฟล์ JPG, PNG, WebP");
+        return;
+      }
+      if (f.size > MAX_IMAGE_BYTES) {
+        setError("ไฟล์รูปต้องไม่เกิน 5MB");
+        return;
+      }
+    }
+
+    setUploading(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of picked) {
+        const signRes = await fetch("/api/uploads/sign", { method: "POST" });
+        const sign = await signRes.json();
+        if (!signRes.ok) throw new Error(sign.error ?? "อัปโหลดรูปไม่สำเร็จ");
+
+        const form = new FormData();
+        form.append("file", file);
+        form.append("api_key", sign.apiKey);
+        form.append("timestamp", String(sign.timestamp));
+        form.append("folder", sign.folder);
+        form.append("allowed_formats", sign.allowed_formats);
+        form.append("signature", sign.signature);
+
+        const res = await fetch(
+          `https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`,
+          { method: "POST", body: form },
+        );
+        const data = await res.json();
+        if (!res.ok || !data.secure_url) {
+          throw new Error("อัปโหลดรูปไม่สำเร็จ");
+        }
+        uploaded.push(data.secure_url);
+      }
+      setImages((prev) => [...prev, ...uploaded]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "อัปโหลดรูปไม่สำเร็จ");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -130,6 +188,7 @@ export default function PropertyForm({
             checkOutTime,
             holidayWeekDays,
             specialHolidays,
+            images,
           }),
         },
       );
@@ -295,11 +354,44 @@ export default function PropertyForm({
           )}
         </fieldset>
 
+        <fieldset>
+          <legend>รูปที่พัก (สูงสุด {MAX_IMAGES} รูป, รูปแรกเป็นรูปปก)</legend>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            disabled={uploading || images.length >= MAX_IMAGES}
+            onChange={(e) => {
+              uploadImages(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          {uploading && <p>กำลังอัปโหลด...</p>}
+          {images.length > 0 && (
+            <ul className="mt-2 grid grid-cols-3 gap-2">
+              {images.map((url, i) => (
+                <li key={url} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt={`รูปที่ ${i + 1}`} className="h-24 w-full rounded object-cover" />
+                  <button
+                    type="button"
+                    aria-label={`ลบรูปที่ ${i + 1}`}
+                    onClick={() => setImages((prev) => prev.filter((u) => u !== url))}
+                    className="absolute right-1 top-1 rounded bg-black/70 px-2 text-white"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </fieldset>
+
         {error && <p className="text-red-600">{error}</p>}
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || uploading}
           className="rounded bg-black p-2 text-white disabled:opacity-50"
         >
           {propertyId ? "บันทึก" : "เพิ่มที่พัก"}

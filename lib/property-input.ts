@@ -1,3 +1,5 @@
+import { MAX_IMAGES } from "./images";
+
 export const PROPERTY_TYPES = ["HOME", "ROOM", "VILLA"] as const;
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
@@ -20,6 +22,7 @@ export interface PropertyInput {
   checkOutTime: string; // HH:mm
   holidayWeekDays: number[]; // 0 = อาทิตย์
   specialHolidays: string[]; // YYYY-MM-DD เรียงจากน้อยไปมาก ไม่ซ้ำ
+  images: string[]; // URL เรียงตามลำดับ รูปแรกคือรูปปก
 }
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -167,6 +170,17 @@ export function validatePropertyInput(input: unknown): PropertyInput {
   }
   const specialHolidays = [...new Set(rawHolidays as string[])].sort();
 
+  // ตรวจเฉพาะรูปแบบ ส่วนเช็คว่า URL เป็นของ Cloudinary เราทำที่เซิร์ฟเวอร์ (ต้องใช้ env)
+  const rawImages = raw.images ?? [];
+  if (
+    !Array.isArray(rawImages) ||
+    rawImages.length > MAX_IMAGES ||
+    !rawImages.every((u) => typeof u === "string" && u.length > 0)
+  ) {
+    throw new Error(`รูปที่พักไม่ถูกต้อง (สูงสุด ${MAX_IMAGES} รูป)`);
+  }
+  const images = [...new Set(rawImages as string[])];
+
   return {
     name,
     description,
@@ -186,5 +200,6 @@ export function validatePropertyInput(input: unknown): PropertyInput {
     checkOutTime,
     holidayWeekDays,
     specialHolidays,
+    images,
   };
 }

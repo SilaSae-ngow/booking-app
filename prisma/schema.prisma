@@ -72,6 +72,7 @@ model Property {
   owner           User             @relation(fields: [ownerId], references: [id])
   bookings        Booking[]
   specialHolidays SpecialHoliday[]
+  images          PropertyImage[]
 }
 
 model Booking {
@@ -103,4 +104,14 @@ model SpecialHoliday {
   date       DateTime @db.Date
 
   @@unique([propertyId, date])
+}
+
+model PropertyImage {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id])
+  url        String
+  order      Int
+
+  @@index([propertyId, order])
 }

@@ -1,5 +1,17 @@
 import { prisma } from "./prisma";
+import { isAllowedImageUrl } from "./images";
 import { validatePropertyInput } from "./property-input";
+
+function assertImages(urls: string[]) {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME ?? "";
+  if (!urls.every((u) => isAllowedImageUrl(u, cloudName))) {
+    throw new Error("รูปที่พักไม่ถูกต้อง");
+  }
+}
+
+function imageRows(urls: string[]) {
+  return urls.map((url, order) => ({ url, order }));
+}
 
 // ownerId มาจาก session เท่านั้น ไม่รับจาก client
 function holidayRows(dates: string[]) {
@@ -7,12 +19,14 @@ function holidayRows(dates: string[]) {
 }
 
 export async function createProperty(ownerId: string, input: unknown) {
-  const { specialHolidays, ...data } = validatePropertyInput(input);
+  const { specialHolidays, images, ...data } = validatePropertyInput(input);
+  assertImages(images);
 
   return prisma.property.create({
     data: {
       ...data,
       specialHolidays: { create: holidayRows(specialHolidays) },
+      images: { create: imageRows(images) },
       // คอลัมน์ TIME เก็บเป็น 1970-01-01THH:mm:00Z (ตรงกับ seed เดิม)
       checkInTime: new Date(`1970-01-01T${data.checkInTime}:00Z`),
       checkOutTime: new Date(`1970-01-01T${data.checkOutTime}:00Z`),
@@ -30,7 +44,8 @@ export async function updateProperty(
   ownerId: string,
   input: unknown,
 ): Promise<boolean> {
-  const { specialHolidays, ...data } = validatePropertyInput(input);
+  const { specialHolidays, images, ...data } = validatePropertyInput(input);
+  assertImages(images);
 
   // แทนที่วันหยุดพิเศษทั้งชุดใน transaction เดียวกับการแก้ที่พัก
   return prisma.$transaction(async (tx) => {
@@ -47,6 +62,10 @@ export async function updateProperty(
     await tx.specialHoliday.deleteMany({ where: { propertyId: id } });
     await tx.specialHoliday.createMany({
       data: holidayRows(specialHolidays).map((h) => ({ ...h, propertyId: id })),
+    });
+    await tx.propertyImage.deleteMany({ where: { propertyId: id } });
+    await tx.propertyImage.createMany({
+      data: imageRows(images).map((i) => ({ ...i, propertyId: id })),
     });
     return true;
   });
@@ -77,6 +96,7 @@ export async function deleteProperty(
 
     await tx.booking.deleteMany({ where: { propertyId: id } });
     await tx.specialHoliday.deleteMany({ where: { propertyId: id } });
+    await tx.propertyImage.deleteMany({ where: { propertyId: id } });
     const result = await tx.property.deleteMany({ where: { id, ownerId } });
     return result.count > 0;
   });

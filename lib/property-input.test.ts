@@ -40,6 +40,7 @@ describe("validatePropertyInput", () => {
       ...valid,
       holidayWeekDays: [5, 6],
       specialHolidays: [],
+      images: [],
     });
   });
 
@@ -143,6 +144,18 @@ describe("validatePropertyInput", () => {
       { specialHolidays: Array.from({ length: 367 }, (_, i) => `2026-01-01${i}`) },
       msg,
     );
+  });
+
+  it("images: ไม่ส่งมาเป็นอาเรย์ว่าง, ตัดซ้ำแต่คงลำดับ, จำกัด 8 รูป", () => {
+    expect(validatePropertyInput(valid).images).toEqual([]);
+    expect(
+      validatePropertyInput({ ...valid, images: ["b", "a", "b"] }).images,
+    ).toEqual(["b", "a"]);
+    const msg = "รูปที่พักไม่ถูกต้อง";
+    expectError({ images: Array.from({ length: 9 }, (_, i) => `u${i}`) }, msg);
+    expectError({ images: [1] }, msg);
+    expectError({ images: [""] }, msg);
+    expectError({ images: "a" }, msg);
   });
 
   it("ไม่คืนฟิลด์อื่นที่ client แอบส่งมา เช่น ownerId หรือ id", () => {

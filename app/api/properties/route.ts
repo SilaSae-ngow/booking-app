@@ -5,7 +5,11 @@ import { authOptions } from "@/lib/auth";
 import { createProperty } from "@/lib/properties-server";
 
 export async function GET() {
-  const properties = await prisma.property.findMany();
+  const properties = await prisma.property.findMany({
+    include: {
+      images: { select: { url: true }, orderBy: { order: "asc" }, take: 1 },
+    },
+  });
   return NextResponse.json(properties);
 }
 

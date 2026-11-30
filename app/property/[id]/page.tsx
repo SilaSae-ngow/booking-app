@@ -27,6 +27,19 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <main className="grid gap-2 p-6">
+      {property.images && property.images.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto">
+          {property.images.map((img) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={img.url}
+              src={img.url}
+              alt={property.name}
+              className="h-64 rounded object-cover"
+            />
+          ))}
+        </div>
+      )}
       <h1 className="text-2xl font-semibold">{property.name}</h1>
       <p>{property.address}</p>
       <p>

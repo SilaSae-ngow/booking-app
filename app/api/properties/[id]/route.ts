@@ -16,7 +16,10 @@ export async function GET(_req: Request, { params }: Ctx) {
   const { id } = await params;
   const property = await prisma.property.findUnique({
     where: { id },
-    include: { specialHolidays: { select: { date: true } } },
+    include: {
+      specialHolidays: { select: { date: true } },
+      images: { select: { url: true }, orderBy: { order: "asc" } },
+    },
   });
 
   if (!property) {
