@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import { registerUser } from "@/lib/users";
+import { limiters } from "@/lib/limiters";
+import { getClientIp } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const limit = limiters.register.check(getClientIp(request.headers));
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "สมัครสมาชิกบ่อยเกินไป กรุณาลองใหม่ภายหลัง" },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   let body;
   try {
     body = await request.json();

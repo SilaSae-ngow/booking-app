@@ -2,6 +2,8 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
+import { limiters } from "./limiters";
+import { getClientIp } from "./rate-limit";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
@@ -12,8 +14,18 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+
+        // เกินจำนวนครั้ง คืน null เหมือนรหัสผิด ไม่เปิดเผยว่าอีเมลมีอยู่หรือไม่
+        const ip = getClientIp({
+          get: (name) => {
+            const v = req?.headers?.[name];
+            return Array.isArray(v) ? v[0] : v;
+          },
+        });
+        const key = `${ip}:${credentials.email.trim().toLowerCase()}`;
+        if (!limiters.login.check(key).ok) return null;
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email },
