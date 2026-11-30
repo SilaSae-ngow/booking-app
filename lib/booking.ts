@@ -1,4 +1,5 @@
 import { calculateTotal } from "./calculateTotal";
+import { validateGuests } from "./guests";
 import { calculatePenalty, checkOneNight } from "./penalty";
 import { prisma } from "./prisma";
 
@@ -107,6 +108,13 @@ export async function createBooking(createBooking: CreateBooking) {
   if (!checkOneNight({ checkIn, checkOut })) {
     throw new Error("ต้องจองที่พักอย่างน้อย 1 คืน");
   }
+
+  const property = await prisma.property.findUnique({
+    where: { id: propertyId },
+    select: { guests: true },
+  });
+  if (!property) throw new Error("ไม่พบที่พัก");
+  validateGuests(guests, property.guests);
 
   if (await hasOverlappingBooking(propertyId, checkIn, checkOut)) {
     throw new Error("วันที่ถูกจองไปแล้ว");
