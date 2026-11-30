@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { isAdmin } from "@/lib/admin";
+import { canViewProperty } from "@/lib/property-status";
 import {
   deleteProperty,
   PropertyConflictError,
@@ -24,6 +26,18 @@ export async function GET(_req: Request, { params }: Ctx) {
 
   if (!property) {
     return NextResponse.json(NOT_FOUND, { status: 404 });
+  }
+
+  // ที่พักที่ยังไม่อนุมัติ: เจ้าของกับแอดมินเท่านั้น คนอื่นได้ 404 เหมือนไม่มีที่พัก
+  if (property.status !== "APPROVED") {
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    const allowed = canViewProperty(
+      property.status,
+      userId === property.ownerId,
+      await isAdmin(userId),
+    );
+    if (!allowed) return NextResponse.json(NOT_FOUND, { status: 404 });
   }
   return NextResponse.json(property);
 }

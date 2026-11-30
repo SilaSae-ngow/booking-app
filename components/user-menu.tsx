@@ -13,6 +13,9 @@ export default function UserMenu() {
       <Link href="/my-bookings" className="underline">
         การจองของฉัน
       </Link>
+      <Link href="/my-properties" className="underline">
+        ที่พักของฉัน
+      </Link>
       <Link href="/property/new" className="underline">
         เพิ่มที่พัก
       </Link>

@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { Property } from "@/lib/properties";
 
 import BookingForm from "@/components/booking-form";
 import OwnerActions from "@/components/owner-actions";
+import { STATUS_LABEL } from "@/lib/property-status-label";
 
 async function getProperty(id: string): Promise<Property | null> {
   const base = process.env.NEXTAUTH_URL;
@@ -12,6 +14,8 @@ async function getProperty(id: string): Promise<Property | null> {
 
   const res = await fetch(`${base}/api/properties/${id}`, {
     cache: "no-store",
+    // ส่งต่อ cookie เพื่อให้เจ้าของ/แอดมินเห็นที่พักที่ยังไม่อนุมัติ
+    headers: { cookie: (await cookies()).toString() },
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`โหลดที่พักไม่สำเร็จ (${res.status})`);
@@ -39,6 +43,11 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
             />
           ))}
         </div>
+      )}
+      {property.status && property.status !== "APPROVED" && (
+        <p className="rounded border p-2">
+          สถานะ: {STATUS_LABEL[property.status]} (ยังไม่แสดงในรายการและจองไม่ได้)
+        </p>
       )}
       <h1 className="text-2xl font-semibold">{property.name}</h1>
       <p>{property.address}</p>

@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { isAllowedImageUrl } from "./images";
 import { validatePropertyInput } from "./property-input";
+import { reviewedContentChanged, statusAfterEdit } from "./property-status";
 
 function assertImages(urls: string[]) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME ?? "";
@@ -49,10 +50,34 @@ export async function updateProperty(
 
   // แทนที่วันหยุดพิเศษทั้งชุดใน transaction เดียวกับการแก้ที่พัก
   return prisma.$transaction(async (tx) => {
+    const current = await tx.property.findFirst({
+      where: { id, ownerId },
+      select: {
+        status: true,
+        name: true,
+        description: true,
+        address: true,
+        province: true,
+        neighborhood: true,
+        images: { select: { url: true }, orderBy: { order: "asc" } },
+      },
+    });
+    if (!current) return false;
+
+    // status ไม่รับจาก client: คำนวณจากสถานะเดิมและเนื้อหาที่เปลี่ยน
+    const status = statusAfterEdit(
+      current.status,
+      reviewedContentChanged(
+        { ...current, images: current.images.map((i) => i.url) },
+        { ...data, images },
+      ),
+    );
+
     const result = await tx.property.updateMany({
       where: { id, ownerId },
       data: {
         ...data,
+        status,
         checkInTime: new Date(`1970-01-01T${data.checkInTime}:00Z`),
         checkOutTime: new Date(`1970-01-01T${data.checkOutTime}:00Z`),
       },
@@ -100,4 +125,16 @@ export async function deleteProperty(
     const result = await tx.property.deleteMany({ where: { id, ownerId } });
     return result.count > 0;
   });
+}
+
+// แอดมินอนุมัติ/ปฏิเสธ คืน false ถ้าไม่พบที่พัก
+export async function reviewProperty(
+  id: string,
+  decision: "APPROVED" | "REJECTED",
+): Promise<boolean> {
+  const result = await prisma.property.updateMany({
+    where: { id },
+    data: { status: decision },
+  });
+  return result.count > 0;
 }

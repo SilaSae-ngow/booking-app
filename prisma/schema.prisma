@@ -28,6 +28,12 @@ enum PropertyType {
   VILLA
 }
 
+enum PropertyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum BookingStatus {
   CONFIRMED
   CANCELLED
@@ -73,6 +79,7 @@ model Property {
   bookings        Booking[]
   specialHolidays SpecialHoliday[]
   images          PropertyImage[]
+  status          PropertyStatus   @default(PENDING)
 }
 
 model Booking {

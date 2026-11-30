@@ -10,5 +10,6 @@ export type Property = {
   address: string;
   weekdayPrice: number;
   holidayPrice: number;
+  status?: "PENDING" | "APPROVED" | "REJECTED";
   images?: { url: string }[]; // เรียงตามลำดับ รูปแรกคือรูปปก
 };

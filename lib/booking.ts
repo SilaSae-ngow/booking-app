@@ -111,9 +111,12 @@ export async function createBooking(createBooking: CreateBooking) {
 
   const property = await prisma.property.findUnique({
     where: { id: propertyId },
-    select: { guests: true },
+    select: { guests: true, status: true },
   });
-  if (!property) throw new Error("ไม่พบที่พัก");
+  // ที่พักที่ยังไม่อนุมัติตอบเหมือนไม่พบ ไม่เปิดเผยว่ามีอยู่
+  if (!property || property.status !== "APPROVED") {
+    throw new Error("ไม่พบที่พัก");
+  }
   validateGuests(guests, property.guests);
 
   if (await hasOverlappingBooking(propertyId, checkIn, checkOut)) {
