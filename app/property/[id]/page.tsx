@@ -58,7 +58,11 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
       <p>ราคาวันธรรมดา {property.weekdayPrice} บาท</p>
       <p>ราคาวันหยุด {property.holidayPrice} บาท</p>
       <OwnerActions propertyId={property.id} ownerId={property.ownerId} />
-      <BookingForm propertyId={property.id} maxGuests={property.guests} />
+      <BookingForm
+        propertyId={property.id}
+        maxGuests={property.guests}
+        ownerId={property.ownerId}
+      />
     </main>
   );
 }

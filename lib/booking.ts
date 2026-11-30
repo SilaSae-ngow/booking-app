@@ -1,5 +1,6 @@
 import { calculateTotal } from "./calculateTotal";
 import { validateGuests } from "./guests";
+import { assertNotOwnProperty } from "./own-property";
 import { calculatePenalty, checkOneNight } from "./penalty";
 import { prisma } from "./prisma";
 
@@ -111,12 +112,13 @@ export async function createBooking(createBooking: CreateBooking) {
 
   const property = await prisma.property.findUnique({
     where: { id: propertyId },
-    select: { guests: true, status: true, deletedAt: true },
+    select: { guests: true, status: true, deletedAt: true, ownerId: true },
   });
   // ที่พักที่ยังไม่อนุมัติตอบเหมือนไม่พบ ไม่เปิดเผยว่ามีอยู่
   if (!property || property.status !== "APPROVED" || property.deletedAt) {
     throw new Error("ไม่พบที่พัก");
   }
+  assertNotOwnProperty(property.ownerId, guestId);
   validateGuests(guests, property.guests);
 
   if (await hasOverlappingBooking(propertyId, checkIn, checkOut)) {

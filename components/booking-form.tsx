@@ -3,13 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { OWN_PROPERTY_MESSAGE } from "@/lib/own-property";
 
 export default function BookingForm({
   propertyId,
   maxGuests,
+  ownerId,
 }: {
   propertyId: string;
   maxGuests: number;
+  ownerId: string;
 }) {
   const { data: session, status } = useSession();
   const [checkIn, setCheckIn] = useState("");
@@ -32,6 +35,11 @@ export default function BookingForm({
         ก่อนจองที่พัก
       </p>
     );
+  }
+
+  // เจ้าของจองที่พักตัวเองไม่ได้ (เซิร์ฟเวอร์ตรวจซ้ำอีกชั้น)
+  if (session.user.id === ownerId) {
+    return <p className="mt-4">{OWN_PROPERTY_MESSAGE}</p>;
   }
 
   async function handleSubmit(e: React.FormEvent) {
