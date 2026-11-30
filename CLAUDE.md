@@ -28,6 +28,7 @@
 - lib/own-property.ts: assertNotOwnProperty (เจ้าของจองที่พักตัวเองไม่ได้ ตรวจที่ createBooking และซ่อนฟอร์ม)
 - lib/cloudinary-admin.ts: destroyImages (ลบรูปบน Cloudinary best-effort หลัง updateProperty บันทึกสำเร็จ เฉพาะรูปที่ไม่มีแถวไหนอ้างอิง; soft delete ไม่ลบรูป; รูปที่อัปโหลดแล้วไม่ได้บันทึกยังค้างบน Cloudinary) ห้าม import จาก Client Component
 - ขนาดรูป ≤5MB: client ตรวจก่อนอัปโหลด และเซิร์ฟเวอร์ตรวจซ้ำตอนบันทึกผ่าน Cloudinary Admin API (getImageBytes) เฉพาะรูปใหม่; ถามไม่ได้ = ปฏิเสธ (fail closed); เกิน = ลบไฟล์แล้วปฏิเสธ (มีโควตา Admin API ต่อชั่วโมง)
+- เทส DB: ไฟล์ *.db.test.ts (lib/properties-server, lib/booking, app/api/properties/properties-routes) ใช้ vitest.db.config.ts, tests/db-setup.ts (ชี้ prisma ไป _test, ตั้ง CLOUDINARY_* ปลอม), tests/db-helpers.ts (resetDb ล้างทุกตาราง, factory); mock `next-auth` getServerSession กับ lib/cloudinary-admin จึงไม่ยิงเครือข่าย; config เลือก .ts ก่อน .js เพราะ generated/prisma มีไฟล์ .js ค้างที่ require ใน vm ไม่ได้; lib/test-db-url.ts คือ guard
 - lib/admin.ts: isAdmin (เช็ก role จากฐานข้อมูลทุกครั้ง ไม่เชื่อ token)
 - lib/rate-limit.ts: createRateLimiter (fixed window ใน memory), getClientIp / lib/limiters.ts: ตัวนับของ register (5/ชม./IP) และ login (10/15 นาที/IP+อีเมล)
 - lib/auth.ts: authOptions (Credentials + callbacks jwt/session เก็บ token.userId; session.user.role อ่านจาก DB ทุกครั้ง ใช้แสดงเมนูเท่านั้น ห้ามใช้เป็นสิทธิ์จริง, login ถูกจำกัดอัตรา)
@@ -68,19 +69,21 @@
 - npx tsc --noEmit (ตรวจ type)
 - npx tsx scripts/seed-user.ts (ผู้ใช้ทดสอบ login@example.com / test1234)
 - npx tsx scripts/make-admin.ts <email> (ตั้งผู้ใช้เป็น ADMIN แล้วต้องล็อกอินใหม่)
+- npm run test:db:setup (สร้างฐานข้อมูล <ชื่อเดิม>_test และ apply migration ทำครั้งแรก และทุกครั้งที่มี migration ใหม่)
+- npm run test:db (เทสที่ใช้ฐานข้อมูลจริง *.db.test.ts รันกับ _test เท่านั้น มี guard ปฏิเสธถ้าชื่อไม่ลงท้าย _test; ไม่รวมใน npm test)
 - npx next build (ตรวจ prerender; npm test กับ tsc ตรวจไม่เจอปัญหา Suspense/params)
 
 ## ข้อตกลงการทำงาน
 - ก่อนแก้ไฟล์ให้สรุปแผนก่อนและรอการยืนยัน
 - ทำทีละฟีเจอร์ ไม่แก้ข้ามหลายโมดูลพร้อมกัน
-- ทุกครั้งที่แก้ lib/ ต้องรัน npm test และ npx tsc --noEmit
+- ทุกครั้งที่แก้ lib/ ต้องรัน npm test และ npx tsc --noEmit (ถ้าแก้โค้ดที่ใช้ DB เช่น properties-server, booking, route ของที่พัก/แอดมิน ให้รัน npm run test:db ด้วย)
 - ห้ามเก็บรหัสผ่านหรือ secret ลง git
 - ตอบเป็นภาษาไทย
 
 ## สถานะปัจจุบัน
 - เสร็จแล้ว: login, logout, สมัครสมาชิก, รายการที่พัก, รายละเอียดที่พัก, จอง (พร้อม error ที่แสดงบนหน้า), ตรวจ guests <= ที่พักรับได้ (server + ฟอร์ม), การจองของฉัน, ปุ่มยกเลิกพร้อมแสดงค่าปรับก่อนยกเลิก, ฟอร์มเพิ่มที่พัก (ผู้ใช้ที่ล็อกอินทุกคนเพิ่มได้ ไม่มี role OWNER), rate limit ของ register/login
 - เสร็จแล้ว (ผ่าน test/tsc/build และผู้ใช้ทดสอบ end-to-end ในเบราว์เซอร์แล้ว): แก้ไข/ลบที่พัก, วันหยุดพิเศษในฟอร์ม, รูปที่พัก (Cloudinary), ระบบอนุมัติที่พัก (ที่พักใหม่ = PENDING จนแอดมินอนุมัติ; APPROVED แก้ชื่อ/รายละเอียด/ที่อยู่/รูป แล้วกลับเป็น PENDING; REJECTED แก้แล้วส่งตรวจใหม่ได้; ที่พักก่อนมีระบบนี้ถูกตั้งเป็น APPROVED)
-- ยังไม่มี: หน้ากู้คืนที่พักที่ลบ (soft delete แล้วแก้ได้ที่ฐานข้อมูลเท่านั้น), เทสอัตโนมัติของ route/ฟังก์ชันที่ใช้ DB
+- ยังไม่มี: หน้ากู้คืนที่พักที่ลบ (soft delete แล้วแก้ได้ที่ฐานข้อมูลเท่านั้น), การล้างรูปที่อัปโหลดแล้วไม่ได้บันทึก (ค้างบน Cloudinary), เทสของ route จองและยกเลิก (/api/bookings)
 - ข้อจำกัดที่รู้: ที่พักที่ถูกปฏิเสธ/กลับเป็น PENDING หลังมีคนจองแล้ว การจองเดิมยังอยู่ ไม่มีการแจ้งหรือยกเลิกอัตโนมัติ
 - ข้อจำกัดที่รู้: rate limit เก็บใน memory (รีเซ็ตเมื่อ restart, ใช้ไม่ได้หลาย instance, ต้องตั้ง proxy ให้เขียน x-forwarded-for ตอน deploy); ตอนรันบน localhost ไม่มี header นี้ ทุกคำขอใช้ IP "unknown" เดียวกัน ถ้าโดน 429 ตอน dev ให้ restart npm run dev
 - vitest.config.ts ตั้ง pool: "vmThreads" เพราะ pool เริ่มต้นล้มบน Windows + Node 22 + Vitest 5.1 (Cannot read properties of undefined (reading 'config'))
