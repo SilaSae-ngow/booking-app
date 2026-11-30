@@ -15,7 +15,7 @@ export async function GET() {
   }
 
   const properties = await prisma.property.findMany({
-    where: { status: "PENDING" },
+    where: { status: "PENDING", deletedAt: null },
     orderBy: { createdAt: "asc" },
     include: {
       owner: { select: { username: true, email: true } },

@@ -51,7 +51,7 @@ export async function updateProperty(
   // แทนที่วันหยุดพิเศษทั้งชุดใน transaction เดียวกับการแก้ที่พัก
   return prisma.$transaction(async (tx) => {
     const current = await tx.property.findFirst({
-      where: { id, ownerId },
+      where: { id, ownerId, deletedAt: null },
       select: {
         status: true,
         name: true,
@@ -74,7 +74,7 @@ export async function updateProperty(
     );
 
     const result = await tx.property.updateMany({
-      where: { id, ownerId },
+      where: { id, ownerId, deletedAt: null },
       data: {
         ...data,
         status,
@@ -96,14 +96,15 @@ export async function updateProperty(
   });
 }
 
-// ลบได้เฉพาะเจ้าของ และต้องไม่มีการจองที่ยังไม่สิ้นสุด (checkOut หลังวันนี้)
+// soft delete: ตั้ง deletedAt เก็บประวัติการจอง/รูป/วันหยุดไว้ ลบได้เฉพาะเจ้าของ
+// และต้องไม่มีการจองที่ยังไม่สิ้นสุด (checkOut หลังวันนี้)
 export async function deleteProperty(
   id: string,
   ownerId: string,
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const property = await tx.property.findFirst({
-      where: { id, ownerId },
+      where: { id, ownerId, deletedAt: null },
       select: { id: true },
     });
     if (!property) return false;
@@ -119,10 +120,10 @@ export async function deleteProperty(
       throw new PropertyConflictError("ลบไม่ได้ เพราะยังมีการจองที่ยังไม่สิ้นสุด");
     }
 
-    await tx.booking.deleteMany({ where: { propertyId: id } });
-    await tx.specialHoliday.deleteMany({ where: { propertyId: id } });
-    await tx.propertyImage.deleteMany({ where: { propertyId: id } });
-    const result = await tx.property.deleteMany({ where: { id, ownerId } });
+    const result = await tx.property.updateMany({
+      where: { id, ownerId, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
     return result.count > 0;
   });
 }
@@ -133,7 +134,7 @@ export async function reviewProperty(
   decision: "APPROVED" | "REJECTED",
 ): Promise<boolean> {
   const result = await prisma.property.updateMany({
-    where: { id },
+    where: { id, deletedAt: null },
     data: { status: decision },
   });
   return result.count > 0;

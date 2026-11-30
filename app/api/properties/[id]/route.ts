@@ -24,7 +24,8 @@ export async function GET(_req: Request, { params }: Ctx) {
     },
   });
 
-  if (!property) {
+  // ที่พักที่ลบแล้วตอบ 404 กับทุกคน (รวมเจ้าของและแอดมิน)
+  if (!property || property.deletedAt) {
     return NextResponse.json(NOT_FOUND, { status: 404 });
   }
 

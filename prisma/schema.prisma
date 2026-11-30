@@ -80,6 +80,7 @@ model Property {
   specialHolidays SpecialHoliday[]
   images          PropertyImage[]
   status          PropertyStatus   @default(PENDING)
+  deletedAt       DateTime?
 }
 
 model Booking {

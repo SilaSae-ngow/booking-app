@@ -111,10 +111,10 @@ export async function createBooking(createBooking: CreateBooking) {
 
   const property = await prisma.property.findUnique({
     where: { id: propertyId },
-    select: { guests: true, status: true },
+    select: { guests: true, status: true, deletedAt: true },
   });
   // ที่พักที่ยังไม่อนุมัติตอบเหมือนไม่พบ ไม่เปิดเผยว่ามีอยู่
-  if (!property || property.status !== "APPROVED") {
+  if (!property || property.status !== "APPROVED" || property.deletedAt) {
     throw new Error("ไม่พบที่พัก");
   }
   validateGuests(guests, property.guests);

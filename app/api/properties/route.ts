@@ -17,7 +17,9 @@ export async function GET(request: Request) {
   }
 
   const properties = await prisma.property.findMany({
-    where: mine ? { ownerId } : { status: "APPROVED" },
+    where: mine
+      ? { ownerId, deletedAt: null }
+      : { status: "APPROVED", deletedAt: null },
     include: {
       images: { select: { url: true }, orderBy: { order: "asc" }, take: 1 },
     },
