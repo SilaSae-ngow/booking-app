@@ -15,3 +15,14 @@ export function isAllowedImageUrl(url: unknown, cloudName: string): boolean {
     rest.split("/").includes(IMAGE_FOLDER)
   );
 }
+
+// ย้ายรูปจากตำแหน่ง index ไปซ้าย (-1) หรือขวา (+1) คืนอาเรย์ใหม่ ถ้าย้ายไม่ได้คืนค่าเดิม
+export function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction;
+  if (index < 0 || index >= items.length || target < 0 || target >= items.length) {
+    return items;
+  }
+  const next = [...items];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isAllowedImageUrl } from "./images";
+import { isAllowedImageUrl, moveItem } from "./images";
 import { signUploadParams } from "./cloudinary-sign";
 
 const ok = "https://res.cloudinary.com/demo/image/upload/v123/properties/abc.jpg";
@@ -27,5 +27,21 @@ describe("signUploadParams", () => {
     expect(a).toBe(b);
     expect(a).toMatch(/^[0-9a-f]{40}$/);
     expect(signUploadParams({ timestamp: 2, folder: "properties" }, "s")).not.toBe(a);
+  });
+});
+
+describe("moveItem", () => {
+  it("สลับกับตัวข้างเคียงและไม่แก้อาเรย์เดิม", () => {
+    const items = ["a", "b", "c"];
+    expect(moveItem(items, 1, -1)).toEqual(["b", "a", "c"]);
+    expect(moveItem(items, 1, 1)).toEqual(["a", "c", "b"]);
+    expect(items).toEqual(["a", "b", "c"]);
+  });
+
+  it("ย้ายออกนอกขอบเขตไม่ได้ คืนค่าเดิม", () => {
+    const items = ["a", "b"];
+    expect(moveItem(items, 0, -1)).toBe(items);
+    expect(moveItem(items, 1, 1)).toBe(items);
+    expect(moveItem(items, 5, -1)).toBe(items);
   });
 });

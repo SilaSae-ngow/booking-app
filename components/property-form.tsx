@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { MAX_IMAGES, MAX_IMAGE_BYTES } from "@/lib/images";
+import { MAX_IMAGES, MAX_IMAGE_BYTES, moveItem } from "@/lib/images";
 
 const WEEK_DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 
@@ -375,6 +375,26 @@ export default function PropertyForm({
                 <li key={url} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt={`รูปที่ ${i + 1}`} className="h-24 w-full rounded object-cover" />
+                  <div className="absolute bottom-1 left-1 flex gap-1">
+                    <button
+                      type="button"
+                      aria-label={`เลื่อนรูปที่ ${i + 1} ไปก่อนหน้า`}
+                      disabled={i === 0}
+                      onClick={() => setImages((prev) => moveItem(prev, i, -1))}
+                      className="rounded bg-black/70 px-2 text-white disabled:opacity-30"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`เลื่อนรูปที่ ${i + 1} ไปถัดไป`}
+                      disabled={i === images.length - 1}
+                      onClick={() => setImages((prev) => moveItem(prev, i, 1))}
+                      className="rounded bg-black/70 px-2 text-white disabled:opacity-30"
+                    >
+                      →
+                    </button>
+                  </div>
                   <button
                     type="button"
                     aria-label={`ลบรูปที่ ${i + 1}`}
