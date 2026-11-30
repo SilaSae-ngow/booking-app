@@ -14,16 +14,22 @@
 ## โครงสร้างสำคัญ
 - prisma/schema.prisma: User, Property, Booking, SpecialHoliday + enums
 - lib/prisma.ts: client
-- lib/booking.ts: createBooking, cancelBooking, checkOneNight, hasOverlappingBooking, calculateTotal
-- lib/penalty.ts: calculatePenalty (มีเทส lib/penalty.test.ts)
-- lib/auth.ts: authOptions (Credentials + callbacks jwt/session เก็บ token.userId)
-- lib/properties.ts: type Property (ใช้ร่วมกันฝั่ง server/client)
+- lib/booking.ts: createBooking (ตรวจ guests ด้วย), cancelBooking, previewCancelPenalty, listBookingsByGuest, hasOverlappingBooking
+- lib/calculateTotal.ts: calculateTotal
+- lib/penalty.ts: calculatePenalty, checkOneNight (มีเทส lib/penalty.test.ts)
+- lib/guests.ts: validateGuests (1..จำนวนที่ที่พักรับได้)
+- lib/register.ts: validateRegistration (ฟังก์ชันล้วน ไม่แตะ DB) / lib/users.ts: registerUser (อีเมลซ้ำจับ P2002)
+- lib/property-input.ts: validatePropertyInput (ฟังก์ชันล้วน, ทิ้งฟิลด์ที่ไม่รู้จัก เช่น ownerId) / lib/properties-server.ts: createProperty (ownerId จาก session)
+- lib/rate-limit.ts: createRateLimiter (fixed window ใน memory), getClientIp / lib/limiters.ts: ตัวนับของ register (5/ชม./IP) และ login (10/15 นาที/IP+อีเมล)
+- lib/auth.ts: authOptions (Credentials + callbacks jwt/session เก็บ token.userId, login ถูกจำกัดอัตรา)
+- lib/properties.ts: type Property (ใช้ร่วมกันฝั่ง server/client ห้าม import prisma)
 - middleware.ts: คุ้มครอง /api/bookings/* ตอบ 401 เป็น JSON
-- app/api/properties/route.ts และ [id]/route.ts: GET
-- app/api/bookings/route.ts: POST (guestId มาจาก session เท่านั้น)
-- app/api/bookings/[id]/cancel/route.ts: POST (ตอบ 404 ถ้ายกเลิกไม่ได้)
-- app/page.tsx, app/login/page.tsx, app/property/[id]/page.tsx
-- components/: user-menu.tsx, property-list.tsx, booking-form.tsx (Client)
+- app/api/properties/route.ts: GET (สาธารณะ), POST (ต้องล็อกอิน ตรวจ session ใน route) / [id]/route.ts: GET
+- app/api/bookings/route.ts: GET (ของฉัน), POST (guestId มาจาก session เท่านั้น)
+- app/api/bookings/[id]/cancel/route.ts: POST (ตอบ 404 ถ้ายกเลิกไม่ได้) และ cancel-preview/route.ts
+- app/api/register/route.ts: POST (จำกัดอัตรา ตอบ 429 + Retry-After)
+- app/page.tsx, app/login, app/register, app/my-bookings, app/property/[id], app/property/new (page.tsx)
+- components/: user-menu, property-list, booking-form (รับ maxGuests), cancel-booking-button, providers (Client)
 
 ## กฎธุรกิจ (สำคัญที่สุด)
 - จองเป็นคืน ขั้นต่ำ 1 คืน, checkOut ไม่นับเป็นคืนที่พัก, ช่วงเป็นแบบ [checkIn, checkOut)
@@ -57,5 +63,7 @@
 - ตอบเป็นภาษาไทย
 
 ## สถานะปัจจุบัน
-- เสร็จแล้ว: login, logout, รายการที่พัก, รายละเอียดที่พัก, จอง (พร้อม error ที่แสดงบนหน้า), API ยกเลิก
-- ยังไม่มี: หน้าการจองของฉัน, ปุ่มยกเลิกในหน้าเว็บ, แสดงค่าปรับก่อนยกเลิก, หน้าสมัครสมาชิก, ฟอร์มเจ้าของเพิ่มที่พัก, ตรวจ guests <= ที่พักรับได้
+- เสร็จแล้ว: login, logout, สมัครสมาชิก, รายการที่พัก, รายละเอียดที่พัก, จอง (พร้อม error ที่แสดงบนหน้า), ตรวจ guests <= ที่พักรับได้ (server + ฟอร์ม), การจองของฉัน, ปุ่มยกเลิกพร้อมแสดงค่าปรับก่อนยกเลิก, ฟอร์มเพิ่มที่พัก (ผู้ใช้ที่ล็อกอินทุกคนเพิ่มได้ ไม่มี role OWNER), rate limit ของ register/login
+- ยังไม่มี: แก้ไข/ลบที่พัก, รูปที่พัก, วันหยุดพิเศษ (SpecialHoliday) ในฟอร์มที่พัก, ตรวจสอบที่พักก่อนขึ้นรายการ
+- ข้อจำกัดที่รู้: rate limit เก็บใน memory (รีเซ็ตเมื่อ restart, ใช้ไม่ได้หลาย instance, ต้องตั้ง proxy ให้เขียน x-forwarded-for ตอน deploy); ตอนรันบน localhost ไม่มี header นี้ ทุกคำขอใช้ IP "unknown" เดียวกัน ถ้าโดน 429 ตอน dev ให้ restart npm run dev
+- vitest.config.ts ตั้ง pool: "vmThreads" เพราะ pool เริ่มต้นล้มบน Windows + Node 22 + Vitest 5.1 (Cannot read properties of undefined (reading 'config'))
