@@ -10,26 +10,36 @@
 
 ## ตัวแปร .env
 - DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL (= http://localhost:3000)
+- CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET (อัปโหลดรูปที่พัก; cloud name ต้องตรงกับใน Cloudinary Console ไม่ใช่ชื่อ account; แก้ .env แล้วต้อง restart npm run dev)
 
 ## โครงสร้างสำคัญ
-- prisma/schema.prisma: User, Property, Booking, SpecialHoliday + enums
+- prisma/schema.prisma: User, Property (มี status PENDING/APPROVED/REJECTED), Booking, SpecialHoliday, PropertyImage + enums
+  - migration ใช้ `npx prisma migrate dev --config prisma7.config.ts` (ไฟล์ config ชื่อ prisma7.config.ts ไม่ใช่ชื่อมาตรฐาน)
 - lib/prisma.ts: client
 - lib/booking.ts: createBooking (ตรวจ guests ด้วย), cancelBooking, previewCancelPenalty, listBookingsByGuest, hasOverlappingBooking
 - lib/calculateTotal.ts: calculateTotal
 - lib/penalty.ts: calculatePenalty, checkOneNight (มีเทส lib/penalty.test.ts)
 - lib/guests.ts: validateGuests (1..จำนวนที่ที่พักรับได้)
 - lib/register.ts: validateRegistration (ฟังก์ชันล้วน ไม่แตะ DB) / lib/users.ts: registerUser (อีเมลซ้ำจับ P2002)
-- lib/property-input.ts: validatePropertyInput (ฟังก์ชันล้วน, ทิ้งฟิลด์ที่ไม่รู้จัก เช่น ownerId) / lib/properties-server.ts: createProperty (ownerId จาก session)
+- lib/property-input.ts: validatePropertyInput (ฟังก์ชันล้วน, ทิ้งฟิลด์ที่ไม่รู้จัก เช่น ownerId/status; รวม specialHolidays YYYY-MM-DD และ images ไม่เกิน 8)
+- lib/properties-server.ts: createProperty (ownerId จาก session, status เริ่มที่ PENDING), updateProperty (เฉพาะเจ้าของ แทนที่วันหยุดพิเศษ/รูปทั้งชุดใน transaction เดียว), deleteProperty (409 ถ้ามีการจองที่ยังไม่สิ้นสุด), reviewProperty (แอดมิน)
+- lib/property-status.ts: statusAfterEdit, reviewedContentChanged, canViewProperty (ฟังก์ชันล้วน มีเทส) / lib/property-status-label.ts: ข้อความสถานะภาษาไทย
+- lib/images.ts: ค่าคงที่รูป + isAllowedImageUrl (ปลอดภัยใช้ฝั่ง client) / lib/cloudinary-sign.ts: signUploadParams (ใช้ node:crypto ห้าม import จาก Client Component)
+- lib/admin.ts: isAdmin (เช็ก role จากฐานข้อมูลทุกครั้ง ไม่เชื่อ token)
 - lib/rate-limit.ts: createRateLimiter (fixed window ใน memory), getClientIp / lib/limiters.ts: ตัวนับของ register (5/ชม./IP) และ login (10/15 นาที/IP+อีเมล)
 - lib/auth.ts: authOptions (Credentials + callbacks jwt/session เก็บ token.userId, login ถูกจำกัดอัตรา)
 - lib/properties.ts: type Property (ใช้ร่วมกันฝั่ง server/client ห้าม import prisma)
 - middleware.ts: คุ้มครอง /api/bookings/* ตอบ 401 เป็น JSON
-- app/api/properties/route.ts: GET (สาธารณะ), POST (ต้องล็อกอิน ตรวจ session ใน route) / [id]/route.ts: GET
+- app/api/properties/route.ts: GET (เฉพาะ APPROVED; ?mine=1 = ของฉันทุกสถานะ ต้องล็อกอิน), POST (ต้องล็อกอิน ตรวจ session ใน route)
+- app/api/properties/[id]/route.ts: GET (ไม่ใช่ APPROVED เห็นได้เฉพาะเจ้าของ/แอดมิน ไม่งั้น 404), PATCH, DELETE (เฉพาะเจ้าของ ไม่ใช่/ไม่พบ = 404)
+- app/api/uploads/sign/route.ts: POST ออกลายเซ็นให้ client อัปโหลดตรงไป Cloudinary (ต้องล็อกอิน)
+- app/api/admin/properties/route.ts: GET รายการ PENDING / [id]/review/route.ts: POST {decision} (ไม่ใช่แอดมิน = 404)
 - app/api/bookings/route.ts: GET (ของฉัน), POST (guestId มาจาก session เท่านั้น)
 - app/api/bookings/[id]/cancel/route.ts: POST (ตอบ 404 ถ้ายกเลิกไม่ได้) และ cancel-preview/route.ts
 - app/api/register/route.ts: POST (จำกัดอัตรา ตอบ 429 + Retry-After)
-- app/page.tsx, app/login, app/register, app/my-bookings, app/property/[id], app/property/new (page.tsx)
-- components/: user-menu, property-list, booking-form (รับ maxGuests), cancel-booking-button, providers (Client)
+- app/page.tsx, app/login, app/register, app/my-bookings, app/my-properties, app/admin/properties (ไม่มีลิงก์ในเมนู พิมพ์ URL เอง), app/property/[id], app/property/[id]/edit, app/property/new
+- components/: user-menu, property-list, booking-form (รับ maxGuests), cancel-booking-button, providers, property-form (ใช้ร่วมกันเพิ่ม/แก้ไข), edit-property, owner-actions (Client)
+- หน้า app/property/[id]/edit เป็น Server Component ครอบ Suspense แล้วส่ง id ให้ components/edit-property (Client ห้ามรับ params ตรง ๆ ไม่งั้น build ล้ม)
 
 ## กฎธุรกิจ (สำคัญที่สุด)
 - จองเป็นคืน ขั้นต่ำ 1 คืน, checkOut ไม่นับเป็นคืนที่พัก, ช่วงเป็นแบบ [checkIn, checkOut)
@@ -54,6 +64,8 @@
 - npm test (Vitest)
 - npx tsc --noEmit (ตรวจ type)
 - npx tsx scripts/seed-user.ts (ผู้ใช้ทดสอบ login@example.com / test1234)
+- npx tsx scripts/make-admin.ts <email> (ตั้งผู้ใช้เป็น ADMIN แล้วต้องล็อกอินใหม่)
+- npx next build (ตรวจ prerender; npm test กับ tsc ตรวจไม่เจอปัญหา Suspense/params)
 
 ## ข้อตกลงการทำงาน
 - ก่อนแก้ไฟล์ให้สรุปแผนก่อนและรอการยืนยัน
@@ -64,6 +76,8 @@
 
 ## สถานะปัจจุบัน
 - เสร็จแล้ว: login, logout, สมัครสมาชิก, รายการที่พัก, รายละเอียดที่พัก, จอง (พร้อม error ที่แสดงบนหน้า), ตรวจ guests <= ที่พักรับได้ (server + ฟอร์ม), การจองของฉัน, ปุ่มยกเลิกพร้อมแสดงค่าปรับก่อนยกเลิก, ฟอร์มเพิ่มที่พัก (ผู้ใช้ที่ล็อกอินทุกคนเพิ่มได้ ไม่มี role OWNER), rate limit ของ register/login
-- ยังไม่มี: แก้ไข/ลบที่พัก, รูปที่พัก, วันหยุดพิเศษ (SpecialHoliday) ในฟอร์มที่พัก, ตรวจสอบที่พักก่อนขึ้นรายการ
+- เสร็จแล้ว (เขียนครบ ผ่าน test/tsc/build แต่ยังไม่ได้ทดสอบ end-to-end ในเบราว์เซอร์): แก้ไข/ลบที่พัก, วันหยุดพิเศษในฟอร์ม, รูปที่พัก (Cloudinary), ระบบอนุมัติที่พัก (ที่พักใหม่ = PENDING จนแอดมินอนุมัติ; APPROVED แก้ชื่อ/รายละเอียด/ที่อยู่/รูป แล้วกลับเป็น PENDING; REJECTED แก้แล้วส่งตรวจใหม่ได้; ที่พักก่อนมีระบบนี้ถูกตั้งเป็น APPROVED)
+- ยังไม่มี: เหตุผลการปฏิเสธ, ลิงก์แอดมินในเมนู (session ยังไม่มี role), ลบรูปบน Cloudinary เมื่อเอารูปออก/ลบที่พัก, จัดลำดับรูป, บังคับขนาดรูป 5MB ฝั่งเซิร์ฟเวอร์/Cloudinary, ห้ามเจ้าของจองที่พักตัวเอง, เทสอัตโนมัติของ route/ฟังก์ชันที่ใช้ DB
+- ข้อจำกัดที่รู้: deleteProperty ลบประวัติการจองเก่า (ที่ยกเลิก/จบแล้ว) ทิ้งด้วย; ที่พักที่ถูกปฏิเสธ/กลับเป็น PENDING หลังมีคนจองแล้ว การจองเดิมยังอยู่ ไม่มีการแจ้งหรือยกเลิกอัตโนมัติ
 - ข้อจำกัดที่รู้: rate limit เก็บใน memory (รีเซ็ตเมื่อ restart, ใช้ไม่ได้หลาย instance, ต้องตั้ง proxy ให้เขียน x-forwarded-for ตอน deploy); ตอนรันบน localhost ไม่มี header นี้ ทุกคำขอใช้ IP "unknown" เดียวกัน ถ้าโดน 429 ตอน dev ให้ restart npm run dev
 - vitest.config.ts ตั้ง pool: "vmThreads" เพราะ pool เริ่มต้นล้มบน Windows + Node 22 + Vitest 5.1 (Cannot read properties of undefined (reading 'config'))
