@@ -19,9 +19,20 @@ export interface PropertyInput {
   checkInTime: string; // HH:mm
   checkOutTime: string; // HH:mm
   holidayWeekDays: number[]; // 0 = อาทิตย์
+  specialHolidays: string[]; // YYYY-MM-DD เรียงจากน้อยไปมาก ไม่ซ้ำ
 }
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_SPECIAL_HOLIDAYS = 366;
+
+// ต้องเป็นวันที่จริงในปฏิทิน (เช่น 2026-02-30 ไม่ผ่าน)
+function isRealDate(value: string): boolean {
+  if (!DATE_PATTERN.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
 
 function requiredText(value: unknown, message: string): string {
   const text = typeof value === "string" ? value.trim() : "";
@@ -145,6 +156,17 @@ export function validatePropertyInput(input: unknown): PropertyInput {
     (a, b) => a - b,
   );
 
+  // ไม่ส่งมา = ไม่มีวันหยุดพิเศษ
+  const rawHolidays = raw.specialHolidays ?? [];
+  if (
+    !Array.isArray(rawHolidays) ||
+    rawHolidays.length > MAX_SPECIAL_HOLIDAYS ||
+    !rawHolidays.every((d) => typeof d === "string" && isRealDate(d))
+  ) {
+    throw new Error("วันหยุดพิเศษไม่ถูกต้อง");
+  }
+  const specialHolidays = [...new Set(rawHolidays as string[])].sort();
+
   return {
     name,
     description,
@@ -163,5 +185,6 @@ export function validatePropertyInput(input: unknown): PropertyInput {
     checkInTime,
     checkOutTime,
     holidayWeekDays,
+    specialHolidays,
   };
 }

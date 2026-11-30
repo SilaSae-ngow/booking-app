@@ -14,7 +14,10 @@ const NOT_FOUND = { error: "ไม่พบที่พัก" };
 
 export async function GET(_req: Request, { params }: Ctx) {
   const { id } = await params;
-  const property = await prisma.property.findUnique({ where: { id } });
+  const property = await prisma.property.findUnique({
+    where: { id },
+    include: { specialHolidays: { select: { date: true } } },
+  });
 
   if (!property) {
     return NextResponse.json(NOT_FOUND, { status: 404 });

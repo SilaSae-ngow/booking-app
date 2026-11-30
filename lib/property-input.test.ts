@@ -39,6 +39,7 @@ describe("validatePropertyInput", () => {
     ).toEqual({
       ...valid,
       holidayWeekDays: [5, 6],
+      specialHolidays: [],
     });
   });
 
@@ -120,6 +121,28 @@ describe("validatePropertyInput", () => {
     expectError({ holidayWeekDays: ["5"] }, "วันหยุดประจำสัปดาห์ไม่ถูกต้อง");
     expectError({ holidayWeekDays: "5" }, "วันหยุดประจำสัปดาห์ไม่ถูกต้อง");
     expectError({ holidayWeekDays: undefined }, "วันหยุดประจำสัปดาห์ไม่ถูกต้อง");
+  });
+
+  it("specialHolidays: ไม่ส่งมาเป็นอาเรย์ว่าง, ซ้ำถูกตัด, เรียงลำดับ", () => {
+    expect(validatePropertyInput(valid).specialHolidays).toEqual([]);
+    expect(
+      validatePropertyInput({
+        ...valid,
+        specialHolidays: ["2026-12-31", "2026-04-13", "2026-12-31"],
+      }).specialHolidays,
+    ).toEqual(["2026-04-13", "2026-12-31"]);
+  });
+
+  it("specialHolidays ต้องเป็นวันที่จริงรูปแบบ YYYY-MM-DD", () => {
+    const msg = "วันหยุดพิเศษไม่ถูกต้อง";
+    expectError({ specialHolidays: ["2026-02-30"] }, msg);
+    expectError({ specialHolidays: ["13/04/2026"] }, msg);
+    expectError({ specialHolidays: [20260413] }, msg);
+    expectError({ specialHolidays: "2026-04-13" }, msg);
+    expectError(
+      { specialHolidays: Array.from({ length: 367 }, (_, i) => `2026-01-01${i}`) },
+      msg,
+    );
   });
 
   it("ไม่คืนฟิลด์อื่นที่ client แอบส่งมา เช่น ownerId หรือ id", () => {

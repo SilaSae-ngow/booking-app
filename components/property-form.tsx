@@ -25,6 +25,7 @@ export type PropertyFormValues = {
   checkInTime: string; // HH:mm
   checkOutTime: string; // HH:mm
   holidayWeekDays: number[];
+  specialHolidays: string[]; // YYYY-MM-DD
 };
 
 // ช่องว่างต้องไม่กลายเป็น 0 ส่ง null ให้เซิร์ฟเวอร์ปฏิเสธแทน
@@ -62,6 +63,10 @@ export default function PropertyForm({
   const [holidayWeekDays, setHolidayWeekDays] = useState<number[]>(
     initial?.holidayWeekDays ?? [],
   );
+  const [specialHolidays, setSpecialHolidays] = useState<string[]>(
+    initial?.specialHolidays ?? [],
+  );
+  const [newHoliday, setNewHoliday] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -85,6 +90,14 @@ export default function PropertyForm({
     setHolidayWeekDays((days) =>
       days.includes(day) ? days.filter((d) => d !== day) : [...days, day],
     );
+  }
+
+  function addHoliday() {
+    if (!newHoliday) return;
+    setSpecialHolidays((dates) =>
+      dates.includes(newHoliday) ? dates : [...dates, newHoliday].sort(),
+    );
+    setNewHoliday("");
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -116,6 +129,7 @@ export default function PropertyForm({
             checkInTime,
             checkOutTime,
             holidayWeekDays,
+            specialHolidays,
           }),
         },
       );
@@ -241,6 +255,44 @@ export default function PropertyForm({
               </label>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>วันหยุดพิเศษ (ใช้ราคาวันหยุด)</legend>
+          <div className="flex gap-2">
+            <input
+              type="date"
+              value={newHoliday}
+              onChange={(e) => setNewHoliday(e.target.value)}
+              className={input}
+            />
+            <button
+              type="button"
+              onClick={addHoliday}
+              disabled={!newHoliday}
+              className="rounded border px-3 disabled:opacity-50"
+            >
+              เพิ่ม
+            </button>
+          </div>
+          {specialHolidays.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {specialHolidays.map((date) => (
+                <li key={date} className="flex items-center gap-1 rounded border px-2 py-1">
+                  {date}
+                  <button
+                    type="button"
+                    aria-label={`ลบ ${date}`}
+                    onClick={() =>
+                      setSpecialHolidays((dates) => dates.filter((d) => d !== date))
+                    }
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </fieldset>
 
         {error && <p className="text-red-600">{error}</p>}

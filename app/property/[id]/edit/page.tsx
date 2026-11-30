@@ -34,6 +34,9 @@ export default function EditPropertyPage({
           ...p,
           checkInTime: toHHmm(p.checkInTime),
           checkOutTime: toHHmm(p.checkOutTime),
+          specialHolidays: (p.specialHolidays as { date: string }[])
+            .map((h) => h.date.slice(0, 10))
+            .sort(),
         });
       })
       .catch((e: Error) => {
