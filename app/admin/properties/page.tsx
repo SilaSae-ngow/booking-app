@@ -20,6 +20,7 @@ export default function AdminPropertiesPage() {
   const { data: session, status } = useSession();
   const [items, setItems] = useState<Pending[] | null>(null);
   const [error, setError] = useState("");
+  const [reasons, setReasons] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!session) return;
@@ -36,10 +37,11 @@ export default function AdminPropertiesPage() {
     const res = await fetch(`/api/admin/properties/${id}/review`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision }),
+      body: JSON.stringify({ decision, reason: reasons[id] ?? "" }),
     });
     if (!res.ok) {
-      setError("บันทึกผลไม่สำเร็จ");
+      const data = await res.json().catch(() => ({}));
+      setError(data.error ?? "บันทึกผลไม่สำเร็จ");
       return;
     }
     setItems((prev) => prev?.filter((p) => p.id !== id) ?? null);
@@ -88,6 +90,18 @@ export default function AdminPropertiesPage() {
               ))}
             </div>
           )}
+          <label>
+            เหตุผล (จำเป็นเมื่อปฏิเสธ)
+            <textarea
+              value={reasons[p.id] ?? ""}
+              onChange={(e) =>
+                setReasons((prev) => ({ ...prev, [p.id]: e.target.value }))
+              }
+              maxLength={500}
+              rows={2}
+              className="w-full rounded border p-2"
+            />
+          </label>
           <div className="flex gap-2">
             <button
               onClick={() => review(p.id, "APPROVED")}

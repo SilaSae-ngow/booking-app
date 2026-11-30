@@ -47,6 +47,12 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
       {property.status && property.status !== "APPROVED" && (
         <p className="rounded border p-2">
           สถานะ: {STATUS_LABEL[property.status]} (ยังไม่แสดงในรายการและจองไม่ได้)
+          {property.status === "REJECTED" && property.rejectionReason && (
+            <>
+              <br />
+              เหตุผล: {property.rejectionReason}
+            </>
+          )}
         </p>
       )}
       <h1 className="text-2xl font-semibold">{property.name}</h1>

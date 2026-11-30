@@ -81,6 +81,7 @@ model Property {
   images          PropertyImage[]
   status          PropertyStatus   @default(PENDING)
   deletedAt       DateTime?
+  rejectionReason String?
 }
 
 model Booking {

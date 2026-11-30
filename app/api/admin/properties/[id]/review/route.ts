@@ -17,7 +17,7 @@ export async function POST(
   }
   const { id } = await params;
 
-  let body: { decision?: unknown };
+  let body: { decision?: unknown; reason?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -27,7 +27,12 @@ export async function POST(
     return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
   }
 
-  const ok = await reviewProperty(id, body.decision);
-  if (!ok) return NextResponse.json({ error: "ไม่พบที่พัก" }, { status: 404 });
+  try {
+    const ok = await reviewProperty(id, body.decision, body.reason);
+    if (!ok) return NextResponse.json({ error: "ไม่พบที่พัก" }, { status: 404 });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "เกิดข้อผิดพลาด";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
   return NextResponse.json({ id, status: body.decision });
 }

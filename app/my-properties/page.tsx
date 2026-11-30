@@ -11,6 +11,7 @@ type Mine = {
   name: string;
   address: string;
   status: PropertyStatus;
+  rejectionReason: string | null;
 };
 
 export default function MyPropertiesPage() {
@@ -58,6 +59,9 @@ export default function MyPropertiesPage() {
           </h2>
           <p>{p.address}</p>
           <p>สถานะ: {STATUS_LABEL[p.status]}</p>
+          {p.status === "REJECTED" && p.rejectionReason && (
+            <p className="text-red-600">เหตุผล: {p.rejectionReason}</p>
+          )}
         </div>
       ))}
     </main>

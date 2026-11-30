@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { isAllowedImageUrl } from "./images";
 import { validatePropertyInput } from "./property-input";
+import { validateRejectionReason } from "./rejection-reason";
 import { reviewedContentChanged, statusAfterEdit } from "./property-status";
 
 function assertImages(urls: string[]) {
@@ -78,6 +79,8 @@ export async function updateProperty(
       data: {
         ...data,
         status,
+        // แก้ไขแล้ว: REJECTED กลับเป็น PENDING เสมอ จึงล้างเหตุผลเดิม
+        rejectionReason: null,
         checkInTime: new Date(`1970-01-01T${data.checkInTime}:00Z`),
         checkOutTime: new Date(`1970-01-01T${data.checkOutTime}:00Z`),
       },
@@ -129,13 +132,18 @@ export async function deleteProperty(
 }
 
 // แอดมินอนุมัติ/ปฏิเสธ คืน false ถ้าไม่พบที่พัก
+// ปฏิเสธต้องมีเหตุผล (throw ถ้าไม่ผ่าน) อนุมัติจะล้างเหตุผลเดิม
 export async function reviewProperty(
   id: string,
   decision: "APPROVED" | "REJECTED",
+  reason?: unknown,
 ): Promise<boolean> {
+  const rejectionReason =
+    decision === "REJECTED" ? validateRejectionReason(reason) : null;
+
   const result = await prisma.property.updateMany({
     where: { id, deletedAt: null },
-    data: { status: decision },
+    data: { status: decision, rejectionReason },
   });
   return result.count > 0;
 }
